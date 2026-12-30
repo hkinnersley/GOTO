@@ -2590,7 +2590,7 @@ var GEO={state:'demo',acc:null};
  const onPos=p=>{const m=toM(p.coords.latitude,p.coords.longitude);if(Math.hypot(m[0],m[1])>26000){if(GEO.state!=='far'){GEO.state='far';msg('You’re outside '+(window.CITY_NAME||'the city')+', so the map starts in the middle')}return}
    const was=GEO.state;GEO.state='live';GEO.acc=p.coords.accuracy;const follow=first&&!deep&&Math.hypot(F[0]-startF[0],F[1]-startF[1])<30&&$('card').hidden;ME[0]=m[0];ME[1]=m[1];
    if(follow){F=ME.slice();req()}else req();if(first&&was!=='live'&&!deep)msg('Showing what’s around you');first=false};
- const onErr=e=>{if(e&&e.code===1){GEO.state='denied';if(!first)msg('Location is off, so the map uses Bankside')}first=false};
+ const onErr=e=>{if(e&&e.code===1){GEO.state='denied';msg('Your phone said no to location ('+(e.message||'code '+e.code)+'). Check Settings → Privacy & Security → Location Services → Safari Websites')}first=false};
  const start=()=>{if(!navigator.geolocation){GEO.state='none';return}try{navigator.geolocation.getCurrentPosition(onPos,onErr,{enableHighAccuracy:true,timeout:9000,maximumAge:60000});if(!watching){watching=true;navigator.geolocation.watchPosition(p=>{if(GEO.state==='live')onPos(p)},()=>{},{enableHighAccuracy:true,maximumAge:15000})}}catch(e){GEO.state='none'}};
  setTimeout(start,300);
  const lb=$('locate'),_lo=lb.onclick;lb.onclick=()=>{if(GEO.state==='none'){msg('This browser can’t share your location')}else if(GEO.state==='denied'){GEO.state='demo';first=false;start();setTimeout(()=>{if(GEO.state==='denied')msg('Location is blocked for goto. In Safari, tap aA → Website Settings → Location → Allow, then reload')},2500)}else if(GEO.state==='demo'){first=false;start()}_lo&&_lo()};}
