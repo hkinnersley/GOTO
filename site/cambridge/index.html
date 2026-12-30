@@ -2593,7 +2593,7 @@ var GEO={state:'demo',acc:null};
  const onErr=e=>{if(e&&e.code===1){GEO.state='denied';if(!first)msg('Location is off, so the map uses Bankside')}first=false};
  const start=()=>{if(!navigator.geolocation){GEO.state='none';return}try{navigator.geolocation.getCurrentPosition(onPos,onErr,{enableHighAccuracy:true,timeout:9000,maximumAge:60000});if(!watching){watching=true;navigator.geolocation.watchPosition(p=>{if(GEO.state==='live')onPos(p)},()=>{},{enableHighAccuracy:true,maximumAge:15000})}}catch(e){GEO.state='none'}};
  setTimeout(start,300);
- const lb=$('locate'),_lo=lb.onclick;lb.onclick=()=>{if(GEO.state==='denied'||GEO.state==='none'){msg('Location isn’t available here, so the dot stays on Bankside')}else if(GEO.state==='demo'){first=false;start()}_lo&&_lo()};}
+ const lb=$('locate'),_lo=lb.onclick;lb.onclick=()=>{if(GEO.state==='none'){msg('This browser can’t share your location')}else if(GEO.state==='denied'){GEO.state='demo';first=false;start();setTimeout(()=>{if(GEO.state==='denied')msg('Location is blocked for goto. In Safari, tap aA → Website Settings → Location → Allow, then reload')},2500)}else if(GEO.state==='demo'){first=false;start()}_lo&&_lo()};}
 
 // ---------- one list button: "On screen" and "Near me" as tabs in the same sheet ----------
 {const ob=$('onscr'),nb=$('nearbtn'),sh=$('sheet'),onS=ob.onclick,onN=nb.onclick;let MODEL='screen';try{MODEL=localStorage.getItem('goto_listtab')||'screen'}catch(e){}
