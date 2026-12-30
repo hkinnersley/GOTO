@@ -7667,7 +7667,7 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
   const _w=within;within=function(r){const o=_w(r);
     try{if(MODE||document.body.classList.contains('allon')||(window.__ASKON&&__ASKON())||(window.CATSEL&&CATSEL()))return o;
       if(Math.log2(sc()*97446)>=ZALL)return o;
-      return o.filter(v=>{if(v[0]!=='p')return true;if(keep(v[1]))return true;const nm=PL[v[1]][2];if(window.__SHOWN&&__SHOWN.has(nm))return true;const z=SAVE[nm];return !!(z&&z.s==='done')})}catch(e){return o}}})();
+      return o.filter(v=>{if(v[0]!=='p')return true;if(keep(v[1]))return true;const nm=PL[v[1]][2];if(window.__SHOWN&&__SHOWN.has(nm))return true;return !!(window.__CB&&__CB.coloured(nm))})}catch(e){return o}}})();
 </script>
 <style>
 /* 22 Dec: no progress line under challenge titles; the "0 / 42" count already shows progress */
@@ -7791,11 +7791,11 @@ body.v2 #card:not([hidden]){animation:v2card .5s cubic-bezier(.22,1,.36,1)}
 })();
 </script>
 <script>
-/* 30 Dec: places you've been (or loved) are permanent fixtures on your map.
+/* 30 Dec: places you've been (or loved), and landmarks you've walked past, are permanent fixtures on your map.
    - When the map thins icons out, yours win over places you haven't been.
    - While a search or a category is on, yours stay, dimmed, so the results stand out. */
 (()=>{try{
-  const isMine=i=>{const q=PL[i];if(!q)return false;const z=SAVE[q[2]];if(!(z&&(z.s==='done'||z.fav)))return false;if(window.HUNT&&HUNT.has(q[2])&&!z.hunt)return false;return true};
+  const isMine=i=>{const q=PL[i];if(!q)return false;const z=SAVE[q[2]];if(!(z&&(z.s==='done'||z.fav))&&!(window.__CB&&__CB.coloured(q[2])))return false;if(window.HUNT&&HUNT.has(q[2])&&!(z&&z.hunt))return false;return true};
   window.__MINE=isMine;
   const DIM=new Set();window.__DIMSET=DIM;
   const inFilter=i=>{const R=window.__ASKRES&&__ASKRES();if(R)return R.has(i);if(window.CATOFF&&CATOFF(i))return false;if(window.__VMOK&&!__VMOK(i))return false;return true};
@@ -7809,7 +7809,7 @@ body.v2 #card:not([hidden]){animation:v2card .5s cubic-bezier(.22,1,.36,1)}
     return o};
   const _di=drawIcon;drawIcon=function(it,im){if(it&&it.k==='p'&&it.a&&DIM.size){const i=PIX.get(it.a[2]);if(i!=null&&DIM.has(i)){const g=cx.globalAlpha;cx.globalAlpha=g*.38;try{return _di.apply(this,arguments)}finally{cx.globalAlpha=g}}}return _di.apply(this,arguments)};
   // the icon layout is cached per zoom: rebuild it when you tick or untick a place, or a filter changes
-  let sig='';setInterval(()=>{try{let n=0,h=0;for(const k in SAVE){const z=SAVE[k];if(z&&(z.s==='done'||z.fav)){n++;h=(h*31+k.length)|0}}const f=(window.__FILTERED&&__FILTERED())?1:0;const s2=n+':'+h+':'+f;if(s2!==sig){sig=s2;for(const k in LAY)delete LAY[k];req()}}catch(e){}},700);
+  let sig='';setInterval(()=>{try{let n=0,h=0;for(const k in SAVE){const z=SAVE[k];if(z&&(z.s==='done'||z.fav)){n++;h=(h*31+k.length)|0}}const f=(window.__FILTERED&&__FILTERED())?1:0;if(window.__CB)n+=__CB.extra().length;const s2=n+':'+h+':'+f;if(s2!==sig){sig=s2;for(const k in LAY)delete LAY[k];req()}}catch(e){}},700);
 }catch(e){}})();
 /* 30 Dec: right next to you, nothing is hidden. Every place within NEAR_IN metres of your real location shows, whatever the time of day,
    the category or the zoom thinning. Places that aren't goto picks show smaller and fainter, so they don't read as a recommendation.
