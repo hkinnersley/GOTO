@@ -1975,7 +1975,7 @@ function markDone(q,btn){const n=q[2],prevTodo=st(n)==='todo';const eb=(ego().to
   const ci=$('card').querySelector('img');if(ci&&!reduce)ci.animate([{transform:'scale(1)'},{transform:'scale(1.35) rotate(-6deg)'},{transform:'scale(1)'}],{duration:600,easing:'cubic-bezier(.3,1.6,.5,1)'});
   const total=Object.values(SAVE).filter(v=>v.s==='done').length;
   const finished=before.filter(o=>o.d+1===o.c.idx.length).map(o=>o.c);
-  reward(q,before,total,prevTodo);const ea=ego().top;const ch=ea&&ea.c.n!==eb?()=>reveal(ea,!eb):null;
+  const ea=ego().top;const ch=ea&&ea.c.n!==eb?()=>reveal(ea,!eb):null;
   if(finished.length)setTimeout(()=>{trophy(finished[0]);TQ=ch},1300);else if(ch)setTimeout(ch,1500)}
 let rwT=null;
 function reward(q,before,total,prevTodo){const r=$('reward');r.textContent='';clearTimeout(rwT);
@@ -2586,8 +2586,8 @@ var GEO={state:'demo',acc:null};
  const deep=/challenges|share|mymap|friends|install/.test(HASH0);let first=true,watching=false,startF=F.slice();
  const onPos=p=>{const m=toM(p.coords.latitude,p.coords.longitude);if(Math.hypot(m[0],m[1])>26000){if(GEO.state!=='far'){GEO.state='far';msg('You’re outside '+(window.CITY_NAME||'the city')+', so the map starts in the middle')}return}
    const was=GEO.state;GEO.state='live';GEO.acc=p.coords.accuracy;const follow=first&&!deep&&Math.hypot(F[0]-startF[0],F[1]-startF[1])<30&&$('card').hidden;ME[0]=m[0];ME[1]=m[1];
-   if(follow){F=ME.slice();req()}else req();if(first&&was!=='live'&&!deep)msg('Showing what’s around you');first=false};
- const onErr=e=>{if(e&&e.code===1){GEO.state='denied';msg('Your phone said no to location ('+(e.message||'code '+e.code)+'). Check Settings → Privacy & Security → Location Services → Safari Websites')}first=false};
+   if(follow){F=ME.slice();req()}else req();first=false};
+ const onErr=e=>{if(e&&e.code===1){GEO.state='denied'}first=false};
  const start=()=>{if(!navigator.geolocation){GEO.state='none';return}try{navigator.geolocation.getCurrentPosition(onPos,onErr,{enableHighAccuracy:true,timeout:9000,maximumAge:60000});if(!watching){watching=true;navigator.geolocation.watchPosition(p=>{if(GEO.state==='live')onPos(p)},()=>{},{enableHighAccuracy:true,maximumAge:15000})}}catch(e){GEO.state='none'}};
  setTimeout(start,300);
  const lb=$('locate'),_lo=lb.onclick;lb.onclick=()=>{if(GEO.state==='none'){msg('This browser can’t share your location')}else if(GEO.state==='denied'){GEO.state='demo';first=false;start();setTimeout(()=>{if(GEO.state==='denied')msg('Location is blocked for goto. In Safari, tap aA → Website Settings → Location → Allow, then reload')},2500)}else if(GEO.state==='demo'){first=false;start()}_lo&&_lo()};}
@@ -2640,9 +2640,7 @@ function swipeTodo(){const q=CARDQ;if(!q||q.st||CHD.kind[q[2]]==='co')return;con
   const btn=C.querySelector('.opt.todo');if(!btn)return;const already=st(q[2])==='todo'||st(q[2])==='done';
   if(!already)btn.onclick();tick(already?6:[10,40,14]);
   requestAnimationFrame(()=>{const b=C.querySelector('.opt.todo')||C;if(!already)confetti(b,22);
-    let t=$('tdtoast');if(!t){t=mk('div');t.id='tdtoast';t.setAttribute('role','status');document.body.appendChild(t)}
-    t.textContent=already?(st(q[2])==='done'?'You’ve already been here':'Already on your To do list'):'Added to your To do list';t.className=already?'':'ok';t.hidden=false;
-    const r=C.getBoundingClientRect();t.style.bottom=(innerHeight-r.top+10)+'px';clearTimeout(t._t);t._t=setTimeout(()=>{t.hidden=true},1900)})}
+  })}
 
 // ================= premium look (switchable) =================
 {try{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap';document.head.appendChild(l);
@@ -3329,7 +3327,6 @@ if(false){const H=s=>{let h=2166136261;for(const ch of s)h=Math.imul(h^ch.charCo
  setInterval(()=>{if(typeof NUDGE==='undefined')return;for(const x of NUDGE.in){if(x.type!=='group'||x.done||!x.mine||!x.mine.length||x.locked)continue;if(now()-(x.votedAt||0)<6000)continue;
    const mine=new Set(x.mine),live=x.opts.filter(o=>o.t>now());if(!live.length)continue;const cnt=o=>o.v.length+(mine.has(o.t)?1:0);const lead=live.slice().sort((a,b)=>cnt(b)-cnt(a)||a.t-b.t)[0];
    x.locked=lead.t;x.pick=lead.t;x.done=mine.has(lead.t)?'going':'locked';saveNudges();
-   const el=$('ntoast')||(()=>{const e=mk('div');e.id='ntoast';e.setAttribute('role','status');document.body.appendChild(e);return e})();el.textContent=x.from+' locked it in: '+fmtWhen(lead.t);el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),3200);
    try{if(!$('pnl').hidden&&FTAB==='schedule')openFriends('schedule')}catch(e){}}},2000);
  // record when you vote
  const _sv=saveNudges;window.saveNudges=()=>{for(const x of NUDGE.in)if(x.type==='group'&&x.mine&&x.mine.length&&!x.votedAt)x.votedAt=now();_sv()};}
@@ -5407,8 +5404,7 @@ window.OBIC={"hero": {"london": [{"n": "Dishoom Covent Garden", "src": "data:ima
   function beenStep(box,onDone,label){box.appendChild(el('h2','obh','Where have you been?'));
     const on=new Set();if(!DEMO)for(const k of TABS)for(const i of tabList(k[0]))if(stI(i)==='done')on.add(i);let t=0;const paint=()=>{}; // no map preview here; it first appears on 'Add some more of your own'
     const AREA='';
-    const said=new Set();const cheer=()=>{const n=on.size;
-      const by={};for(const i of on){const a=PL[i][3];if(a)by[a]=(by[a]||0)+1}for(const a in by){if(by[a]>=3&&!said.has('a:'+a)){said.add('a:'+a);toast('You know your '+a);break}}};
+    const cheer=()=>{};
     // one category at a time, with Next
     const CATS=((window.__obTopics||[]).length&&topicList().length>=6?[['you','Picked for you']]:[]).concat(TABS.filter(([k])=>tabList(k).length));let ci=0;let TAB=CATS[0][0];const grid=el('div','obgrid');
     const hd=el('div','obcat');const hn=el('div','obcatn');const hl=el('h3','obcath');const hc=el('span','obcatc');const hdots=el('div','obdots obcatd');CATS.forEach(()=>hdots.appendChild(el('i')));hd.append(hn,hl,hc,hdots);
@@ -5739,7 +5735,7 @@ window.OBIC={"hero": {"london": [{"n": "Dishoom Covent Garden", "src": "data:ima
     // a few seconds with just their places, then everything else fades in
     if(window.__OBFADE){setTimeout(()=>{const O=window.__OBFADE;if(!O)return;O.t=performance.now();const end=O.t+1600;(function fr(){redraw();if(performance.now()<end)requestAnimationFrame(fr);else{window.__OBFADE=null;redraw()}})()},RM?0:2600)}}
   function finish(a){if(!DEMO)LS.set('goto_onb_done',1);close();try{closePanel()}catch(e){}try{if(MODE)exitMode()}catch(e){}if(DEMO){DEMO=false;toast((a?'Welcome, '+a.name+'. ':'Welcome. ')+'That was a preview: your own map hasn’t changed.');return}
-    const c=(typeof CHL!=='undefined'&&CHL[0])?CHL[0].n:'';toast((a?'Welcome, '+a.name+'. ':'Welcome. ')+(c?'Try your first challenge: '+c+'.':'Tap any place to tick it off.'))}
+    }
 
   // ================= from a friend's link =================
   function banner(){if((account()&&!DEMO)||$$('obban'))return;const who=sharer||'';let what='';try{const m=/#sm=([A-Za-z0-9_-]+)/.exec(H);if(m)what='map'}catch(e){}if(/#pl=/.test(H))what='place';if(/#friend=/.test(H))what='map';if(/#creator=/.test(H))what='creator';
@@ -5763,7 +5759,7 @@ window.OBIC={"hero": {"london": [{"n": "Dishoom Covent Garden", "src": "data:ima
     const nx=f=>{const o2=frame();const b2=el('div','obbox');o2.appendChild(b2);f(b2)};
     beenStep(box,on=>nx(b=>moreStep(b,on,async on2=>{window.__obON=on2;grabPrev();close();await tour(on2);fin(on2);sharePill(on2)})),'Next');
     function fin(on){const mine=new Set(Object.keys(SAVE).filter(n=>SAVE[n]&&SAVE[n].s==='done').map(n=>PIX.get(n)));const both=theirs.filter(i=>mine.has(i)).length;
-      close();if(!DEMO)LS.set('goto_onb_done',1);fromLink=false;const wasDemo=DEMO;DEMO=false;if(wasDemo){toast('Welcome, '+a.name+'. That was a preview: your own map hasn’t changed.');return}if(theirs.length&&both)toast('You and '+(sharer||'your friend')+' have been to '+both+' of the same place'+(both>1?'s':'')+'. Their map shows the rest.');else toast('Your map has '+on.size+' place'+(on.size===1?'':'s')+'. Tap any place to add more.')}}
+      close();if(!DEMO)LS.set('goto_onb_done',1);fromLink=false;const wasDemo=DEMO;DEMO=false;if(wasDemo){toast('Welcome, '+a.name+'. That was a preview: your own map hasn’t changed.');return}}}
 
   // ---- toast
   function toast(t){let e=$$('obtoast');if(!e){e=el('div');e.id='obtoast';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3600)}
@@ -6237,8 +6233,8 @@ window.OBIC={"hero": {"london": [{"n": "Dishoom Covent Garden", "src": "data:ima
     // the camera tab: standing at an unfound hunt place, the photo goes straight to it
     const nearest=()=>{if(!GEO||GEO.state!=='live')return null;let best=null,bd=1e9;for(const [n] of HUNT){if(isDone(n))continue;const i=PIX.get(n);if(i==null)continue;const q=PL[i],d=distTo(q);if(d!=null&&d<bd){bd=d;best=q}}return best?{q:best,d:bd}:null};
     document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#tCam');if(!t)return;const n=nearest();if(n&&n.d<=reach()){e.preventDefault();e.stopImmediatePropagation();shoot(n.q)}},true);
-    // nearby: a red dot on the camera tab, and a one-time nudge per place
-    const told=new Set();setInterval(()=>{try{const n=nearest(),cam=$h('tCam');if(!cam)return;const on=!!(n&&n.d<=NEAR_R);cam.classList.toggle('hnear',on);if(on&&!told.has(n.q[2])){told.add(n.q[2]);{const hc=HUNT.get(n.q[2]);toast('Near you: '+n.q[2]+(hc.pseudo?'':', from '+hc.n)+'. Photograph it to add it to your map.')}}}catch(e){}},8000);
+    // nearby: a red dot on the camera tab
+    setInterval(()=>{try{const n=nearest(),cam=$h('tCam');if(!cam)return;const on=!!(n&&n.d<=NEAR_R);cam.classList.toggle('hnear',on);}catch(e){}},8000);
     // challenges list: "Mystery challenge" becomes "Hunt"
     const relabel=()=>{try{document.querySelectorAll('#pnl .cc.mys').forEach(b=>{const t=b.querySelector('.mtag');if(t&&!t.dataset.h){t.dataset.h='1';t.innerHTML=CAMI.replace(/16/g,'12')+'<span>Hunt · photos only</span>'}if(!b.dataset.h){b.dataset.h='1';b.addEventListener('click',()=>setTimeout(()=>{const h=b.querySelector('.mhint');if(h)h.textContent='These show up on your map when you’re nearby. Photograph one on the spot to add it here. Ticks don’t count for hunts.'},0))}})}catch(e){}};
     for(const fn of ['openChallenges','openProfile']){if(typeof window[fn]==='function'){const _o=window[fn];window[fn]=function(){const r=_o.apply(this,arguments);relabel();return r}}}
@@ -7043,9 +7039,8 @@ body.cbmin #where,body.cbmin #gfil{display:none!important}
   const MUSRE=/\b(museum|museums|gallery|galleries)\b/i,isMuseum=q=>MUSRE.test(q[2])||/^(an? )?(museum|art gallery|gallery)\b/i.test(q[4]||'');
   const lmIdx=()=>LMI||(LMI=PL.map((q,i)=>i).filter(i=>isLandmark(i)&&!isMuseum(PL[i])));
   {let ch=0;for(const n of [...WALKED]){const i=PIX.get(n);if(i!=null&&isMuseum(PL[i])){WALKED.delete(n);ch=1}}if(ch)try{localStorage.setItem('goto_cb_walked',JSON.stringify([...WALKED]))}catch(e){}}
-  let quiet=true;setTimeout(()=>{quiet=false},6000);
   function checkWalk(){if(!warm)return;const hit=[];for(const i of lmIdx()){const q=PL[i];if(WALKED.has(q[2]))continue;if((q[0]-ME[0])**2+(q[1]-ME[1])**2<NEARM*NEARM){WALKED.add(q[2]);hit.push(q[2])}}
-    if(hit.length){try{localStorage.setItem('goto_cb_walked',JSON.stringify([...WALKED]))}catch(e){}req();if(!quiet)toast('You walked past '+hit[0],hit.length>1?'and '+(hit.length-1)+' more, coloured in':'Coloured in, no need to tick it off')}}
+    if(hit.length){try{localStorage.setItem('goto_cb_walked',JSON.stringify([...WALKED]))}catch(e){}req()}}
   setInterval(checkWalk,1000);
   function walk(){const names=['Shakespeare’s Globe','Tate Modern & Millennium Bridge','St Paul’s Cathedral','The Royal Exchange','Bank of England','Leadenhall Market','The Monument','Southwark Cathedral'];
     const pts=names.map(n=>PIX.get(n)).filter(i=>i!=null).map(i=>[PL[i][0]+18,PL[i][1]+18]);if(pts.length<2)return;
@@ -7333,7 +7328,7 @@ body.hmplacing #ask,body.hmplacing #tod,body.hmplacing #cbdemo,body.hmplacing #t
       const tk=document.createElement('span');tk.className='tk';if(on)tk.innerHTML=TICK;r.append(im,t,tk);
       // 30 Dec: the circle ticks it; the rest of the row takes you to it on the map with its card open
       r.onclick=e=>{if(!e.target.closest('.tk')){NS.hidden=true;(window.__SHOWN=window.__SHOWN||new Set()).add(q[2]);const z=Math.max(16.4,Math.log2(sc()*97446));tween([q[0],q[1]],rAtZoom(z),1,750);setTimeout(()=>{try{window.__appCard(q)}catch(_){}req()},800);return}
-        const was=r.classList.contains('on');try{setState(q[2],was?null:'done')}catch(e){}r.classList.toggle('on',!was);tk.innerHTML=was?'':TICK;if(!was)toast(q[2]+' is on your map')};list.appendChild(r)}
+        const was=r.classList.contains('on');try{setState(q[2],was?null:'done')}catch(e){}r.classList.toggle('on',!was);tk.innerHTML=was?'':TICK;};list.appendChild(r)}
     NS.hidden=false;NS.querySelector('.box').scrollTop=0;if(!document.getElementById('nstk')){const st=document.createElement('style');st.id='nstk';st.textContent='#nearsh .row .tk{position:relative}#nearsh .row .tk::after{content:"";position:absolute;inset:-14px -16px}';document.head.appendChild(st)}}
   let tt=0;function toast(t,s){const el=document.getElementById('cbtoast');if(!el)return;el.textContent='';const b=document.createElement('b');b.textContent=t;el.appendChild(b);if(s){const m=document.createElement('small');m.textContent=s;el.appendChild(m)}el.hidden=false;el.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>{el.style.opacity=0;setTimeout(()=>el.hidden=true,400)},3200)}
   // demo menu entry
