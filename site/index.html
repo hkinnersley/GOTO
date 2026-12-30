@@ -1494,7 +1494,7 @@ function zkey(){return Math.round(Math.log2(sc()*97446)*10)/10}
 function buildLayout(key){const s=Math.pow(2,key)/97446,D=39/s,n=PL.length,off=new Float32Array(n*2),G=new Map(),ck=(x,y)=>Math.floor(x/D)+','+Math.floor(y/D);
   const free=(x,y)=>{const cx_=Math.floor(x/D),cy_=Math.floor(y/D);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const c=G.get((cx_+a)+','+(cy_+b));if(c)for(const p of c)if((p[0]-x)*(p[0]-x)+(p[1]-y)*(p[1]-y)<D*D)return false}return true};
   const put=(x,y)=>{const k=ck(x,y);let a=G.get(k);if(!a)G.set(k,a=[]);a.push([x,y])};
-  if(typeof CHD!=='undefined'&&CHD.stn&&!MODE){const off=16/s;for(const st of CHD.stn){if(st[3].length>1){put(st[1]-off,st[2]);put(st[1]+off,st[2])}else put(st[1],st[2])}}const ord=[...PL.keys()].filter(i=>!(window.CATOFF&&CATOFF(i))||i===window.SELI||(window.__MINE&&__MINE(i))).sort((a,b)=>((b===window.SELI)-(a===window.SELI))||(window.__MINE?(+(__MINE(b)&&!__MINEDIM(b))-+(__MINE(a)&&!__MINEDIM(a)))||(+__MINEDIM(a)-+__MINEDIM(b)):0)||PL[b][6]-PL[a][6]||a-b);let hid=0;
+  if(typeof CHD!=='undefined'&&CHD.stn&&!MODE){const off=16/s;for(const st of CHD.stn){if(st[3].length>1){put(st[1]-off,st[2]);put(st[1]+off,st[2])}else put(st[1],st[2])}}const ord=[...PL.keys()].filter(i=>!(window.CATOFF&&CATOFF(i))||i===window.SELI||(window.__MINE&&__MINE(i))||(window.__NEARBY&&__NEARBY(i))).sort((a,b)=>((b===window.SELI)-(a===window.SELI))||(window.__NEARBY?(+__NEARBY(b)-+__NEARBY(a)):0)||(window.__MINE?(+(__MINE(b)&&!__MINEDIM(b))-+(__MINE(a)&&!__MINEDIM(a)))||(+__MINEDIM(a)-+__MINEDIM(b)):0)||PL[b][6]-PL[a][6]||a-b);let hid=0;
   for(const i of ord){const x0=PL[i][0],y0=PL[i][1];let px=null,py=null;
     if(free(x0,y0)){px=x0;py=y0}else{outer:for(let r=1;r<=28;r++){const rad=r*D*.28,steps=Math.max(10,Math.round(2*Math.PI*rad/(D*.28)));for(let t=0;t<steps;t++){const a=t/steps*2*Math.PI+(r%2)*.3,x=x0+Math.cos(a)*rad,y=y0+Math.sin(a)*rad;if(free(x,y)){px=x;py=y;break outer}}}}
     if(px===null){off[2*i]=NaN;off[2*i+1]=NaN;hid++;continue}put(px,py);off[2*i]=px-x0;off[2*i+1]=py-y0}
@@ -7816,6 +7816,36 @@ body.v2 #card:not([hidden]){animation:v2card .5s cubic-bezier(.22,1,.36,1)}
   // the icon layout is cached per zoom: rebuild it when you tick or untick a place, or a filter changes
   let sig='';setInterval(()=>{try{let n=0,h=0;for(const k in SAVE){const z=SAVE[k];if(z&&(z.s==='done'||z.fav)){n++;h=(h*31+k.length)|0}}const f=(window.__FILTERED&&__FILTERED())?1:0;const s2=n+':'+h+':'+f;if(s2!==sig){sig=s2;for(const k in LAY)delete LAY[k];req()}}catch(e){}},700);
 }catch(e){}})();
+/* 30 Dec: right next to you, nothing is hidden. Every place within NEAR_IN metres of your real location shows, whatever the time of day,
+   the category or the zoom thinning. Places that aren't goto picks show smaller and fainter, so they don't read as a recommendation.
+   They stay until you're NEAR_OUT metres away, so they don't flicker as GPS wobbles. Off when the location is rough, during a search,
+   and when zoomed out. Hidden-London hunts keep their own near-you rule. */
+(()=>{try{
+  const NEAR_IN=50,NEAR_OUT=80,MAX_ACC=65,MIN_Z=15;
+  const NP=new Set(window.NOPICK||[]),NEAR=new Map();   // place index -> its grid item
+  const live=()=>typeof GEO!=='undefined'&&GEO.state==='live'&&GEO.acc<=MAX_ACC;
+  const allowed=q=>!(window.HUNT&&HUNT.has(q[2])&&!(window.HUNTSHOWS&&HUNTSHOWS(q)))&&!(q.gh&&!GH.vis(q));
+  function refreshNear(){
+    const next=new Map();
+    if(live()){const x=ME[0],y=ME[1],c0=Math.floor((x-NEAR_OUT)/CELL),c1=Math.floor((x+NEAR_OUT)/CELL),r0=Math.floor((y-NEAR_OUT)/CELL),r1=Math.floor((y+NEAR_OUT)/CELL);
+      for(let a=c0;a<=c1;a++)for(let b=r0;b<=r1;b++){const g=GRID.get(a+','+b);if(g)for(const v of g){if(v[0]!=='p')continue;const q=PL[v[1]];if(!q||!allowed(q))continue;
+        if(Math.hypot(q[0]-x,q[1]-y)<=(NEAR.has(v[1])?NEAR_OUT:NEAR_IN))next.set(v[1],v)}}}
+    let same=next.size===NEAR.size;if(same)for(const i of next.keys())if(!NEAR.has(i)){same=false;break}
+    if(same)return;
+    NEAR.clear();for(const [i,v] of next)NEAR.set(i,v);
+    for(const k in LAY)delete LAY[k];req()}
+  const showing=()=>NEAR.size>0&&!MODE&&!(window.__ASKRES&&__ASKRES())&&Math.log2(sc()*97446)>=MIN_Z;
+  window.__NEARBY=i=>NEAR.has(i);
+  const _w=within;within=function(r){const o=_w(r);if(!showing())return o;
+    const seen=new Set();for(const v of o)if(v[0]==='p')seen.add(v[1]);
+    for(const [i,v] of NEAR)if(!seen.has(i)&&Math.hypot(PL[i][0]-F[0],PL[i][1]-F[1])<=r)o.push(v);
+    return o};
+  const _di=drawIcon;drawIcon=function(it,im){
+    if(!(it&&it.k==='p'&&it.a&&NP.has(it.a[2])&&showing()))return _di.apply(this,arguments);
+    const n=it.a[2],i=PIX.get(n);if(!NEAR.has(i)||SAVE[n]||(typeof SELQ!=='undefined'&&SELQ===it.a)||document.body.classList.contains('allon'))return _di.apply(this,arguments);
+    const g=cx.globalAlpha,z=it.sz;cx.globalAlpha=g*.6;it.sz=z*.78;try{return _di.apply(this,arguments)}finally{cx.globalAlpha=g;it.sz=z}};
+  refreshNear();setInterval(()=>{try{refreshNear()}catch(e){}},1000);
+}catch(e){console.warn('nearby',e)}})();
 /* 30 Dec: walking past landmarks needs a precise location. If the phone only gives a rough one, say how to fix it (once a visit). */
 (()=>{let told=false;setInterval(()=>{try{if(told||typeof GEO==='undefined'||GEO.state!=='live'||!(GEO.acc>120))return;told=true;
   const t=document.createElement('div');t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:80;max-width:86vw;background:#1b2535;color:#fff;font:600 14px/1.35 Inter,system-ui,sans-serif;padding:12px 16px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center';
