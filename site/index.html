@@ -7914,7 +7914,7 @@ body.v2 #card:not([hidden]){animation:v2card .5s cubic-bezier(.22,1,.36,1)}
         const send=btn('pr','Email me a link',async()=>{const e=(em.value||'').trim(),n=(nm.value||'').trim();if(!/^\S+@\S+\.\S+$/.test(e)){em.classList.add('err');em.focus();return}em.classList.remove('err');
           if(!LIVE){preview(n||e.split('@')[0],'email');return}send.disabled=true;send.textContent='Sending…';const c=await client();
           const {error}=c?await c.auth.signInWithOtp({email:e,options:{emailRedirectTo:here(),data:n?{name:n}:undefined}}):{error:{message:'Couldn’t reach the server'}};
-          if(error){msg.textContent=error.message||'Something went wrong. Try again.';send.disabled=false;send.textContent='Email me a link';return}code(e)});
+          if(error){let h='';try{h=new URL(String(CFG.url).trim()).host}catch(_){h='not a web address'}msg.textContent=(error.message||'Something went wrong. Try again.')+' · server: '+h+' · v2';send.disabled=false;send.textContent='Email me a link';return}code(e)});
         sh.append(nm,em,msg,send);const no=el('button','no','Not now');no.type='button';no.onclick=()=>api.close(false);sh.appendChild(no);
         sh.appendChild(el('p','fn',LIVE?'We’ll only use your email to sign you in.':'Preview: accounts aren’t switched on here yet, so this saves on this phone only.'))};
       const code=e=>{sh.replaceChildren(el('div','gr'));const ic=el('div','ic');ic.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1b2535" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>';
