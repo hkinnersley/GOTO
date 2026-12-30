@@ -7870,7 +7870,7 @@ body.v2 #card:not([hidden]){animation:v2card .5s cubic-bezier(.22,1,.36,1)}
   // ---------- Supabase
   let sb=null,sbP=null;
   function client(){if(!LIVE)return Promise.resolve(null);if(sbP)return sbP;
-    sbP=new Promise((res)=>{const go=()=>{try{sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,storageKey:'sb-goto-auth'}});
+    sbP=new Promise((res)=>{const go=()=>{try{let U=String(CFG.url||'').trim();try{U=new URL(U).origin}catch(_){}sb=window.supabase.createClient(U,String(CFG.key||'').trim(),{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,storageKey:'sb-goto-auth'}});
         sb.auth.onAuthStateChange((ev,s)=>{if(s&&s.user&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'))signedIn(s.user)});res(sb)}catch(e){res(null)}};
       if(window.supabase&&window.supabase.createClient)return go();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';s.onload=go;s.onerror=()=>res(null);document.head.appendChild(s)});return sbP}
   const here=()=>location.origin+location.pathname;
