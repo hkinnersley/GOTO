@@ -7817,7 +7817,7 @@ body.v2 #card:not([hidden]){animation:v2card .5s cubic-bezier(.22,1,.36,1)}
     o.save();o.filter='blur('+(S*.012)+'px)';o.globalAlpha=.22;o.drawImage(sil(S*.045,'#1c2230'),0,S*.012);o.restore();o.drawImage(sil(S*.045,'#fbf8f1'),0,0);
     const r={c:out,k:W/S};RIM.set(key,r);return r};
   const _dr=drawIcon;drawIcon=function(it,im){try{if((typeof MODE==='undefined'||!MODE)&&it&&it.k==='p'&&it.a&&im&&im.complete&&im.naturalWidth&&been(it.a[2])){const R=rimOf(im),sz=it.sz*R.k;cx.drawImage(R.c,it.p[0]-sz/2,it.p[1]-it.sz*.12-sz/2,sz,sz)}}catch(e){}return _dr(it,im)};
-  const _di=drawIcon;drawIcon=function(it,im){if(it&&it.k==='p'&&it.a&&DIM.size){const i=PIX.get(it.a[2]);if(i!=null&&DIM.has(i)){const g=cx.globalAlpha;cx.globalAlpha=g*.38;try{return _di.apply(this,arguments)}finally{cx.globalAlpha=g}}}return _di.apply(this,arguments)};
+  const _di=drawIcon;drawIcon=function(it,im){if(it&&it.k==='p'&&it.a&&DIM.size){const i=PIX.get(it.a[2]);if(i!=null&&DIM.has(i)){const g=cx.globalAlpha;cx.globalAlpha=g*1;try{return _di.apply(this,arguments)}finally{cx.globalAlpha=g}}}return _di.apply(this,arguments)};
   // the icon layout is cached per zoom: rebuild it when you tick or untick a place, or a filter changes
   let sig='';setInterval(()=>{try{let n=0,h=0;for(const k in SAVE){const z=SAVE[k];if(z&&(z.s==='done'||z.s==='todo'||z.fav)){n++;h=(h*31+k.length+(z.s==='todo'?7:0))|0}}try{n+=JSON.parse(localStorage.getItem('goto_cb_walked')||'[]').length*1000}catch(_){}const f=(window.__FILTERED&&__FILTERED())?1:0;const s2=n+':'+h+':'+f;if(s2!==sig){sig=s2;for(const k in LAY)delete LAY[k];req()}}catch(e){}},700);
 }catch(e){}})();
