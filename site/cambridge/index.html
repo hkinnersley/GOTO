@@ -7562,6 +7562,11 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
       if(TAB==='fav'){const cv=fav.querySelector('canvas');if(cv&&!cv.dataset.d){cv.dataset.d=1;drawFav(cv,mapList(counts()))}}};
     tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;try{tick(4)}catch(_){}show()};
     inn.append(tabs,chal,fav,log,gal);show();
+    log.addEventListener('click',e=>{const c=e.target.closest('.m-logc');if(!c)return;e.stopImmediatePropagation();const r=(window.__LOGROWS||[])[+c.dataset.l];if(!r)return;
+      let o=document.getElementById('logsh');if(o)o.remove();o=H('div',null);o.id='logsh';
+      o.innerHTML=`<div class="ls-bg"></div><div class="ls-box" role="dialog" aria-label="${esc(r.n)}"><img alt="" src="${r.src}"><div class="ls-k">No. ${r.k}</div><b>${esc(r.n)}</b><p>${esc(r.how)}${r.area?' · '+esc(r.area):''}</p>${r.when?`<p class="ls-d">${esc(r.when)}</p>`:'<p class="ls-d">Before we kept dates</p>'}<button type="button" class="ls-go">Show on the map</button><button type="button" class="ls-x">Close</button></div>`;
+      document.body.appendChild(o);const close=()=>o.remove();o.querySelector('.ls-bg').onclick=close;o.querySelector('.ls-x').onclick=close;
+      o.querySelector('.ls-go').onclick=()=>{close();try{closePanel()}catch(_){}const q=PL[PIX.get(r.n)];if(!q)return;tween([q[0],q[1]],rAtZoom(16.4),1,600);setTimeout(()=>{try{card(q)}catch(_){}},650)}},true);
     gal.onclick=fav.onclick=log.onclick=e=>{const b=e.target.closest('[data-a],[data-g],[data-m],[data-n]');if(!b)return;
       if(b.dataset.g){GV=b.dataset.g;gal.innerHTML=galPane(counts());return}
       if(b.dataset.m){MV=b.dataset.m;fav.innerHTML=mapPane(counts());const cv=fav.querySelector('canvas');if(cv){cv.dataset.d=1;drawFav(cv,mapList(counts()))}return}
@@ -7578,19 +7583,33 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
     const now=new Date(),day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),t0=day(now);
     const when=t=>{if(!t)return '';const d=new Date(t),dd=day(d);if(dd===t0)return 'Today';if(dd===t0-864e5)return 'Yesterday';return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
     const month=t=>t?new Date(t).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'Earlier';
-    let h=`<p class="m-logn">${rows.length} place${rows.length===1?'':'s'} picked up</p>`,last=null;
-    rows.forEach((r,k)=>{const m=month(r.t);if(m!==last){h+=`<h3 class="m-logm">${esc(m)}</h3>`;last=m}
-      const src=PIC[r.q[5]]||'';h+=`<button type="button" class="m-logr" data-n="${esc(r.n)}"><span class="m-logk">${rows.length-k}</span><img alt="" src="${src}"><span class="m-logt"><b>${esc(r.n)}</b><small>${esc(r.how)}${r.q[3]?' · '+esc(r.q[3]):''}</small></span><span class="m-logd">${when(r.t)}</span></button>`});
+    window.__LOGROWS=rows.map((r,k)=>({n:r.n,how:r.how,area:r.q[3]||'',when:r.t?new Date(r.t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'}):'',k:rows.length-k,src:PIC[r.q[5]]||''}));
+    let h=`<p class="m-logn">${rows.length} place${rows.length===1?'':'s'} picked up</p>`,last=null,open=false;
+    rows.forEach((r,k)=>{const m=month(r.t);if(m!==last){if(open)h+='</div>';h+=`<h3 class="m-logm">${esc(m)}</h3><div class="m-logg">`;open=true;last=m}
+      h+=`<button type="button" class="m-logc" data-l="${k}" aria-label="${esc(r.n)}"><img alt="" src="${PIC[r.q[5]]||''}"></button>`});
+    if(open)h+='</div>';
     return h}
   {const st=document.createElement('style');st.textContent=`
     #pnl .m-logn{margin:14px 2px 4px;color:#6b7280;font:500 14px/1.3 Inter,system-ui,sans-serif}
     #pnl .m-logm{margin:16px 2px 6px;font:400 17px/1.2 'Permanent Marker',cursive;color:#1b2535}
+    #pnl .m-logg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+    #pnl .m-logc{aspect-ratio:1;padding:5px;background:#fff;border:0;border-radius:12px;box-shadow:0 1px 2px rgba(20,25,35,.06);cursor:pointer}
+    #pnl .m-logc img{width:100%;height:100%;object-fit:contain;display:block}
     #pnl .m-logr{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;margin:0 0 6px;background:#fff;border:0;border-radius:14px;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(20,25,35,.06)}
     #pnl .m-logr img{width:44px;height:44px;object-fit:contain;flex:none}
     #pnl .m-logk{min-width:26px;color:#9aa0aa;font:600 12px/1 Inter,system-ui,sans-serif;text-align:right}
     #pnl .m-logt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
     #pnl .m-logt b{font:600 15px/1.25 Inter,system-ui,sans-serif;color:#1b2535;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #pnl .m-logt small{font:400 13px/1.25 Inter,system-ui,sans-serif;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #logsh{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center}
+    #logsh .ls-bg{position:absolute;inset:0;background:rgba(20,25,35,.35)}
+    #logsh .ls-box{position:relative;width:min(300px,82vw);background:#fbf8f1;border-radius:22px;padding:22px 20px 14px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.25);font-family:Inter,system-ui,sans-serif}
+    #logsh img{width:110px;height:110px;object-fit:contain}
+    #logsh .ls-k{color:#9aa0aa;font:600 12px/1 Inter,system-ui,sans-serif;margin:6px 0 4px}
+    #logsh b{display:block;font:400 22px/1.2 'Permanent Marker',cursive;color:#1b2535}
+    #logsh p{margin:6px 0 0;color:#4b5563;font-size:15px}#logsh .ls-d{color:#6b7280;font-size:14px}
+    #logsh .ls-go{margin-top:16px;width:100%;padding:12px;border:0;border-radius:14px;background:#1b2535;color:#fff;font:600 15px Inter,system-ui,sans-serif}
+    #logsh .ls-x{margin-top:6px;width:100%;padding:10px;border:0;background:none;color:#6b7280;font:500 15px Inter,system-ui,sans-serif}
     #pnl .m-logd{flex:none;color:#6b7280;font:500 13px/1 Inter,system-ui,sans-serif}`;document.head.appendChild(st)}
   function drawFav(cv,F){const g=cv.getContext('2d'),Wc=cv.width,Hc=cv.height;const pts=F.map(n=>PL[PIX.get(n)]).filter(Boolean);if(!pts.length)return;
     let x0=Math.min(...pts.map(q=>q[0])),x1=Math.max(...pts.map(q=>q[0])),y0=Math.min(...pts.map(q=>q[1])),y1=Math.max(...pts.map(q=>q[1]));
