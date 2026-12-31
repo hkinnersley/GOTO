@@ -1723,7 +1723,7 @@ let SAVEDVIEW=null,CLUSBAK=null,FADE=new Set(),TAB='explore';
 const _within=within;within=function(rad){const o=_within(rad);return MODE?o.filter(v=>v[0]!=='p'||MODE.set.has(v[1])):o};
 const _layout=layout;layout=function(){return MODE?null:_layout()};
 const _where=where;where=function(){if(MODE){$('where').hidden=true;$('back').hidden=false;$('back').classList.remove('cl');return}_where()};
-const _di=cx.drawImage;cx.drawImage=function(im,...a){const pk=POP.get(im);if(pk&&a.length===4){const fd=MODE&&MODE.filter!=='todo'&&(MODE.kind==='mine'||(typeof CHL!=='undefined'&&CHL.includes(MODE.c)))&&FADE.has(im._orig||im);if(fd){this.save();this.globalAlpha*=.45}const pr=popDraw(this,fd?greyOf(im):im,a,pk);if(fd)this.restore();if(pr)return}if(MODE&&MODE.filter!=='todo'&&(MODE.kind==='mine'||(typeof CHL!=='undefined'&&CHL.includes(MODE.c)))&&FADE.has(im._orig||im)){const gi=greyOf(im);this.save();this.globalAlpha=.45;_di.call(this,gi,...a);this.restore();return}return _di.call(this,im,...a)};
+const _di=cx.drawImage;cx.drawImage=function(im,...a){const pk=POP.get(im);if(pk&&a.length===4){const fd=MODE&&MODE.filter!=='todo'&&(MODE.kind==='mine'||(typeof CHL!=='undefined'&&CHL.includes(MODE.c)))&&FADE.has(im._orig||im);if(fd){this.save()}const pr=popDraw(this,fd?greyOf(im):im,a,pk);if(fd)this.restore();if(pr)return}if(MODE&&MODE.filter!=='todo'&&(MODE.kind==='mine'||(typeof CHL!=='undefined'&&CHL.includes(MODE.c)))&&FADE.has(im._orig||im)){const gi=greyOf(im);this.save();_di.call(this,gi,...a);this.restore();return}return _di.call(this,im,...a)};
 const GREY=new WeakMap();function greyOf(im){let c=GREY.get(im);if(c)return c;const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;if(!w||!h)return im;try{c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');_di.call(g,im,0,0);const d=g.getImageData(0,0,w,h),p=d.data;for(let k=0;k<p.length;k+=4){const L=.299*p[k]+.587*p[k+1]+.114*p[k+2];p[k]=p[k+1]=p[k+2]=L}g.putImageData(d,0,0);c.complete=true;c.naturalWidth=w;c.naturalHeight=h;c._orig=im._orig||im;c._src=im._src||im.src;GREY.set(im,c);return c}catch(e){return im}}
 const icon=i=>img('P'+PL[i][5],PIC[PL[i][5]]);
 function members(){if(!MODE)return[];if(MODE.kind==='chal')return MODE.c.idx;return Object.keys(SAVE).map(n=>PIX.get(n)).filter(i=>i!=null)}
@@ -7500,7 +7500,7 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
     if(counts.LA==null){let k=0;for(let i=0;i<PL.length;i++)if(isLm(i))k++;counts.LA=k}
     return {pl,lm,lmAll:counts.LA,fav:favs().length,all:seen}}
   // 25 Dec: progress. Landmarks and hidden finds are a set you can finish, so they get a %; places get a count and a level
-  const LEVELS=[[0,'Newcomer'],[5,'Explorer'],[15,'Regular'],[30,'Local'],[60,'Insider'],[100,'Legend']];
+  const LEVELS=[[0,'Newcomer'],[5,'Explorer'],[15,'Regular'],[30,'Local'],[60,'Insider'],[100,'Legend'],[175,'Icon'],[275,'Hall of Famer'],[400,'Immortal']];
   function progress(C){const H_=window.HUNT||new Map();
     if(progress.T==null){let lm=0,hd=0;for(let i=0;i<PL.length;i++){const q=PL[i];if(!q)continue;if(H_.has(q[2]))hd++;else if(isLm(i))lm++}progress.T={lm,hd}}
     let lm=0,hd=0,pl=0;for(const n of C.all){const i=PIX.get(n);if(i==null)continue;if(H_.has(n))hd++;else if(isLm(i))lm++;else pl++}
@@ -7516,7 +7516,7 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
       tile(ring(lp,'#c8102e'),'Landmarks',`${P.lm} of ${P.lmAll}`)+
       (P.hdAll?tile(ring(hp,'#2f8a4e'),'Hidden',`${P.hd} of ${P.hdAll}`):'')+
       tile(ring(f,'#1b2535',String(P.pl)),'Places',cur[1]));
-    const nxl=H('div','m-nx',nx?`${more} more place${more===1?'':'s'} to become ${/^[AEIOU]/.test(nx[1])?'an':'a'} <b>${nx[1]}</b>`:`You’re a ${esc(window.CITY_NAME||'London')} <b>Legend</b>`);
+    const nxl=H('div','m-nx',nx?`${more} more place${more===1?'':'s'} to become ${/^[AEIOU]/.test(nx[1])?'an':'a'} <b>${nx[1]}</b>`:`You’re a ${esc(window.CITY_NAME||'London')} <b>Immortal</b>`);
     wrap.append(g,nxl);
     requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{for(const e of wrap.querySelectorAll('.fl'))e.style.strokeDashoffset=e.dataset.to},120)));
     return wrap}
@@ -7816,7 +7816,15 @@ body.v2 #card:not([hidden]){animation:v2card .5s cubic-bezier(.22,1,.36,1)}
     const out=document.createElement('canvas');out.width=out.height=W;const o=out.getContext('2d');
     o.save();o.filter='blur('+(S*.012)+'px)';o.globalAlpha=.22;o.drawImage(sil(S*.045,'#1c2230'),0,S*.012);o.restore();o.drawImage(sil(S*.045,'#fbf8f1'),0,0);
     const r={c:out,k:W/S};RIM.set(key,r);return r};
-  const _dr=drawIcon;drawIcon=function(it,im){try{if((typeof MODE==='undefined'||!MODE)&&it&&it.k==='p'&&it.a&&im&&im.complete&&im.naturalWidth&&been(it.a[2])){const R=rimOf(im),sz=it.sz*R.k;cx.drawImage(R.c,it.p[0]-sz/2,it.p[1]-it.sz*.12-sz/2,sz,sz)}}catch(e){}return _dr(it,im)};
+  // 31 Dec: bookmarked places get a thin coloured outline (window.GOTO_TODO_RIM picks the colour)
+  const TRIM=new Map();
+  const todoRim=(im,col)=>{const key=im.src+col;if(TRIM.has(key))return TRIM.get(key);const S=Math.max(im.naturalWidth,im.naturalHeight)||256,pad=Math.round(S*.08),W=S+2*pad;
+    const t=document.createElement('canvas');t.width=t.height=W;const g=t.getContext('2d');const r=S*.03;for(let k=0;k<32;k++){const a=k/32*Math.PI*2;g.drawImage(im,pad+Math.cos(a)*r,pad+Math.sin(a)*r,S,S)}g.drawImage(im,pad,pad,S,S);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,W,W);
+    const o={c:t,k:W/S};TRIM.set(key,o);return o};
+  const isTodo=n=>{try{const z=SAVE[n];return !!(z&&z.s==='todo')}catch(e){return false}};
+  const _dr=drawIcon;drawIcon=function(it,im){try{if((typeof MODE==='undefined'||!MODE)&&it&&it.k==='p'&&it.a&&im&&im.complete&&im.naturalWidth){
+      if(been(it.a[2])){const R=rimOf(im),sz=it.sz*R.k;cx.drawImage(R.c,it.p[0]-sz/2,it.p[1]-it.sz*.12-sz/2,sz,sz)}
+      else if(isTodo(it.a[2])){const col=window.GOTO_TODO_RIM||'#2f5bd3';if(col!=='none'){const R=todoRim(im,col),sz=it.sz*R.k;cx.drawImage(R.c,it.p[0]-sz/2,it.p[1]-it.sz*.12-sz/2,sz,sz)}}}}catch(e){}return _dr(it,im)};
   const _di=drawIcon;drawIcon=function(it,im){if(it&&it.k==='p'&&it.a&&DIM.size){const i=PIX.get(it.a[2]);if(i!=null&&DIM.has(i)){const g=cx.globalAlpha;cx.globalAlpha=g*1;try{return _di.apply(this,arguments)}finally{cx.globalAlpha=g}}}return _di.apply(this,arguments)};
   // the icon layout is cached per zoom: rebuild it when you tick or untick a place, or a filter changes
   let sig='';setInterval(()=>{try{let n=0,h=0;for(const k in SAVE){const z=SAVE[k];if(z&&(z.s==='done'||z.s==='todo'||z.fav)){n++;h=(h*31+k.length+(z.s==='todo'?7:0))|0}}try{n+=JSON.parse(localStorage.getItem('goto_cb_walked')||'[]').length*1000}catch(_){}const f=(window.__FILTERED&&__FILTERED())?1:0;const s2=n+':'+h+':'+f;if(s2!==sig){sig=s2;for(const k in LAY)delete LAY[k];req()}}catch(e){}},700);
