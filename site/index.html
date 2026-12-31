@@ -6764,6 +6764,7 @@ body.cbmin #where,body.cbmin #gfil{display:none!important}
   const DEMO=new Set(),DEMOFAV=new Set(),DEMOTODO=new Set();let FX='wash';try{FX=localStorage.getItem('goto_cb_fx')||'wash'}catch(e){}
   const FXS=[['fill','Fill up'],['wash','Watercolour bleed'],['scribble','Coloured pencil'],['pop','Pop']];
   let WALKED=new Set();try{WALKED=new Set(JSON.parse(localStorage.getItem('goto_cb_walked')||'[]'))}catch(e){}
+  window.__isWalked=n=>WALKED.has(n);
   const coloured=n=>{const s=SAVE[n];return !!(s&&(s.s==='done'||s.fav))||DEMO.has(n)||WALKED.has(n)};
   const todo=n=>!coloured(n)&&((SAVE[n]&&SAVE[n].s==='todo')||DEMOTODO.has(n));
   const SCEN=new Set(CHD.scenery||[]);
@@ -6853,7 +6854,7 @@ body.cbmin #where,body.cbmin #gfil{display:none!important}
     // 23 Dec: maps should feel full early on. Until you've coloured in MINEALL places, everywhere you've been shows at any time of day.
     // After that, been places follow the time of day like everything else, but favourites always show.
     let nb=WALKED.size;for(const k in SAVE){const z=SAVE[k];if(z&&z.s==='done')nb++}const allMine=nb<MINEALL;
-    const mineShow=n=>{const z=SAVE[n];return !!(z&&z.fav)||coloured(n)};
+    const mineShow=n=>{const z=SAVE[n];return !!(z&&(z.fav||z.s==='todo'))||coloured(n)};
     // every place that fits the time of day, not only goto picks
     const out=o.filter(v=>v[0]!=='p'),seen=new Set(),c0=Math.floor((F[0]-r)/CELL),c1=Math.floor((F[0]+r)/CELL),r0=Math.floor((F[1]-r)/CELL),r1=Math.floor((F[1]+r)/CELL);
     for(let a=c0;a<=c1;a++)for(let b=r0;b<=r1;b++){const g=GRID.get(a+','+b);if(g)for(const v of g){if(v[0]!=='p'||seen.has(v[1]))continue;seen.add(v[1]);if(isLandmark(v[1])||todo(PL[v[1]][2])||mineShow(PL[v[1]][2])||fitsSlot(v[1],S,ok))out.push(v)}}
@@ -7642,7 +7643,7 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
   // Default view = goto picks and key landmarks. The deep layer (college buildings, courts, accommodation,
   // sports grounds) appears with ALL, a category chip, a hunt, or once you've saved or been to a place.
   const D=new Set(window.DEEPN||[]);const DI=new Set();PL.forEach((p,i)=>{if(D.has(p[2]))DI.add(i)});
-  const mine=i=>{try{if(window.__SHOWN&&__SHOWN.has(PL[i][2]))return true;const s=SAVE[PL[i][2]];return !!(s&&(s.s||s.fav||s.t))}catch(e){return false}};
+  const mine=i=>{try{if(window.__SHOWN&&__SHOWN.has(PL[i][2]))return true;if(window.__isWalked&&__isWalked(PL[i][2]))return true;const s=SAVE[PL[i][2]];return !!(s&&(s.s||s.fav||s.t))}catch(e){return false}};
   // 25 Dec: food and drink that aren't goto picks (NOPICK) stay hidden even with a category chosen: only ALL, a search,
   // or saving it brings one back
   const NP=new Set(window.NOPICK||[]);const NI=new Set();PL.forEach((p,i)=>{if(NP.has(p[2]))NI.add(i)});
@@ -7667,7 +7668,7 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
   const _w=within;within=function(r){const o=_w(r);
     try{if(MODE||document.body.classList.contains('allon')||(window.__ASKON&&__ASKON())||(window.CATSEL&&CATSEL()))return o;
       if(Math.log2(sc()*97446)>=ZALL)return o;
-      return o.filter(v=>{if(v[0]!=='p')return true;if(keep(v[1]))return true;const nm=PL[v[1]][2];if(window.__SHOWN&&__SHOWN.has(nm))return true;return !!(window.__CB&&__CB.coloured(nm))})}catch(e){return o}}})();
+      return o.filter(v=>{if(v[0]!=='p')return true;if(keep(v[1]))return true;const nm=PL[v[1]][2];if(window.__SHOWN&&__SHOWN.has(nm))return true;if(window.__isWalked&&__isWalked(nm))return true;const z=SAVE[nm];return !!(z&&z.s==='done')})}catch(e){return o}}})();
 </script>
 <style>
 /* 22 Dec: no progress line under challenge titles; the "0 / 42" count already shows progress */
@@ -7795,7 +7796,7 @@ body.v2 #card:not([hidden]){animation:v2card .5s cubic-bezier(.22,1,.36,1)}
    - When the map thins icons out, yours win over places you haven't been.
    - While a search or a category is on, yours stay, dimmed, so the results stand out. */
 (()=>{try{
-  const isMine=i=>{const q=PL[i];if(!q)return false;const z=SAVE[q[2]];if(!(z&&(z.s==='done'||z.fav))&&!(window.__CB&&__CB.coloured(q[2])))return false;if(window.HUNT&&HUNT.has(q[2])&&!(z&&z.hunt))return false;return true};
+  const isMine=i=>{const q=PL[i];if(!q)return false;if(window.__isWalked&&__isWalked(q[2]))return true;const z=SAVE[q[2]];if(!(z&&(z.s==='done'||z.s==='todo'||z.fav)))return false;if(window.HUNT&&HUNT.has(q[2])&&!z.hunt)return false;return true};
   window.__MINE=isMine;
   const DIM=new Set();window.__DIMSET=DIM;
   const inFilter=i=>{const R=window.__ASKRES&&__ASKRES();if(R)return R.has(i);if(window.CATOFF&&CATOFF(i))return false;if(window.__VMOK&&!__VMOK(i))return false;return true};
@@ -7807,9 +7808,18 @@ body.v2 #card:not([hidden]){animation:v2card .5s cubic-bezier(.22,1,.36,1)}
     for(let a=c0;a<=c1;a++)for(let b=r0;b<=r1;b++){const g=GRID.get(a+','+b);if(g)for(const v of g){if(v[0]!=='p'||seen.has(v[1])||!isMine(v[1]))continue;seen.add(v[1]);o.push(v)}}
     for(const v of o)if(v[0]==='p'&&isMine(v[1])&&!inFilter(v[1]))DIM.add(v[1]);
     return o};
+  // 31 Dec: places you've been get a thin cream sticker edge and a light shadow, drawn under the icon (the icon itself is unchanged)
+  const been=n=>{try{if(window.__isWalked&&__isWalked(n))return true;const z=SAVE[n];if(!(z&&(z.s==='done'||z.fav)))return false;if(window.HUNT&&HUNT.has(n)&&!z.hunt)return false;return true}catch(e){return false}};
+  const RIM=new Map();
+  const rimOf=im=>{const key=im.src;if(RIM.has(key))return RIM.get(key);const S=Math.max(im.naturalWidth,im.naturalHeight)||256,pad=Math.round(S*.1),W=S+2*pad;
+    const sil=(r,col)=>{const t=document.createElement('canvas');t.width=t.height=W;const g=t.getContext('2d');for(let k=0;k<32;k++){const a=k/32*Math.PI*2;g.drawImage(im,pad+Math.cos(a)*r,pad+Math.sin(a)*r,S,S)}g.drawImage(im,pad,pad,S,S);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,W,W);return t};
+    const out=document.createElement('canvas');out.width=out.height=W;const o=out.getContext('2d');
+    o.save();o.filter='blur('+(S*.012)+'px)';o.globalAlpha=.22;o.drawImage(sil(S*.045,'#1c2230'),0,S*.012);o.restore();o.drawImage(sil(S*.045,'#fbf8f1'),0,0);
+    const r={c:out,k:W/S};RIM.set(key,r);return r};
+  const _dr=drawIcon;drawIcon=function(it,im){try{if((typeof MODE==='undefined'||!MODE)&&it&&it.k==='p'&&it.a&&im&&im.complete&&im.naturalWidth&&been(it.a[2])){const R=rimOf(im),sz=it.sz*R.k;cx.drawImage(R.c,it.p[0]-sz/2,it.p[1]-it.sz*.12-sz/2,sz,sz)}}catch(e){}return _dr(it,im)};
   const _di=drawIcon;drawIcon=function(it,im){if(it&&it.k==='p'&&it.a&&DIM.size){const i=PIX.get(it.a[2]);if(i!=null&&DIM.has(i)){const g=cx.globalAlpha;cx.globalAlpha=g*.38;try{return _di.apply(this,arguments)}finally{cx.globalAlpha=g}}}return _di.apply(this,arguments)};
   // the icon layout is cached per zoom: rebuild it when you tick or untick a place, or a filter changes
-  let sig='';setInterval(()=>{try{let n=0,h=0;for(const k in SAVE){const z=SAVE[k];if(z&&(z.s==='done'||z.fav)){n++;h=(h*31+k.length)|0}}const f=(window.__FILTERED&&__FILTERED())?1:0;if(window.__CB)n+=__CB.extra().length;const s2=n+':'+h+':'+f;if(s2!==sig){sig=s2;for(const k in LAY)delete LAY[k];req()}}catch(e){}},700);
+  let sig='';setInterval(()=>{try{let n=0,h=0;for(const k in SAVE){const z=SAVE[k];if(z&&(z.s==='done'||z.s==='todo'||z.fav)){n++;h=(h*31+k.length+(z.s==='todo'?7:0))|0}}try{n+=JSON.parse(localStorage.getItem('goto_cb_walked')||'[]').length*1000}catch(_){}const f=(window.__FILTERED&&__FILTERED())?1:0;const s2=n+':'+h+':'+f;if(s2!==sig){sig=s2;for(const k in LAY)delete LAY[k];req()}}catch(e){}},700);
 }catch(e){}})();
 /* 30 Dec: right next to you, nothing is hidden. Every place within NEAR_IN metres of your real location shows, whatever the time of day,
    the category or the zoom thinning. Places that aren't goto picks show smaller and fainter, so they don't read as a recommendation.
