@@ -7555,18 +7555,43 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
     {const hd=inn.querySelector('.m-hd:last-of-type');if(hd&&window.openCities){const cb=H('button','m-city');cb.type='button';cb.textContent=(window.CITY_NAME||'London')+' ▾';cb.setAttribute('aria-label','Change city');cb.onclick=e=>{e.stopPropagation();openCities()};hd.appendChild(cb)}}
     {const P=progress(C);inn.appendChild(progEl(P));if(C.fav||done)inn.appendChild(H('div','m-mini',(C.fav?`<span><b>${C.fav}</b> loved</span>`:'')+(done?`<span><b>${done}</b> challenge${done===1?'':'s'} done</span>`:'')))}
     const tabs=H('div','frseg cseg metabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Your Cambridge');
-    const fav=H('div','mepane',mapPane(C)),gal=H('div','mepane',galPane(C));
-    const panes={chal,fav,gal};
-    for(const [k,l] of [['chal','Challenges'],['fav','Map'],['gal','Gallery']]){const b=H('button',null);b.type='button';b.textContent=l;b.setAttribute('role','tab');b.dataset.t=k;tabs.appendChild(b)}
+    const fav=H('div','mepane',mapPane(C)),gal=H('div','mepane',galPane(C)),log=H('div','mepane',logPane(C));
+    const panes={chal,fav,gal,log};
+    for(const [k,l] of [['chal','Challenges'],['fav','Map'],['log','Log'],['gal','Gallery']]){const b=H('button',null);b.type='button';b.textContent=l;b.setAttribute('role','tab');b.dataset.t=k;tabs.appendChild(b)}
     const show=()=>{for(const b of tabs.children)b.setAttribute('aria-selected',String(b.dataset.t===TAB));for(const k in panes)panes[k].hidden=k!==TAB;
       if(TAB==='fav'){const cv=fav.querySelector('canvas');if(cv&&!cv.dataset.d){cv.dataset.d=1;drawFav(cv,mapList(counts()))}}};
     tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;try{tick(4)}catch(_){}show()};
-    inn.append(tabs,chal,fav,gal);show();
-    gal.onclick=fav.onclick=e=>{const b=e.target.closest('[data-a],[data-g],[data-m],[data-n]');if(!b)return;
+    inn.append(tabs,chal,fav,log,gal);show();
+    gal.onclick=fav.onclick=log.onclick=e=>{const b=e.target.closest('[data-a],[data-g],[data-m],[data-n]');if(!b)return;
       if(b.dataset.g){GV=b.dataset.g;gal.innerHTML=galPane(counts());return}
       if(b.dataset.m){MV=b.dataset.m;fav.innerHTML=mapPane(counts());const cv=fav.querySelector('canvas');if(cv){cv.dataset.d=1;drawFav(cv,mapList(counts()))}return}
       if(b.dataset.a==='mapopen'){try{closePanel()}catch(_){}const c=CB();if(c.showFav)c.showFav(mapList(counts()),MV==='fav'?'♥ Your favourites':'Your map');return}
       if(b.dataset.n){try{closePanel()}catch(_){}const q=PL[PIX.get(b.dataset.n)];if(!q)return;tween([q[0],q[1]],rAtZoom(16.4),1,600);setTimeout(()=>{try{card(q)}catch(_){}},650)}}}
+  // 31 Dec: Log, every place you've picked up, newest first
+  function logTimes(){let T={};try{T=JSON.parse(localStorage.getItem('goto_cb_walked_t')||'{}')}catch(e){}return T}
+  function logPane(C){const T=logTimes();const rows=[];
+    for(const n of C.all){const i=PIX.get(n);if(i==null)continue;const q=PL[i],z=SAVE[n]||{};
+      let t=0,how='Been';if(z.s==='done'){t=z.t||0;how=window.HUNT&&HUNT.has(n)?'Found':(isLm(i)?'Visited':'Been')}else if(T[n]){t=T[n];how='Walked past'}else if(z.fav){t=z.t||0;how='Loved'}else{how='Walked past'}
+      rows.push({n,q,t,how})}
+    if(!rows.length)return '<p class="m-empty">Places you tick off, walk past or find will appear here, newest first.</p>';
+    rows.sort((a,b)=>b.t-a.t||a.n.localeCompare(b.n));
+    const now=new Date(),day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),t0=day(now);
+    const when=t=>{if(!t)return '';const d=new Date(t),dd=day(d);if(dd===t0)return 'Today';if(dd===t0-864e5)return 'Yesterday';return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+    const month=t=>t?new Date(t).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'Earlier';
+    let h=`<p class="m-logn">${rows.length} place${rows.length===1?'':'s'} picked up</p>`,last=null;
+    rows.forEach((r,k)=>{const m=month(r.t);if(m!==last){h+=`<h3 class="m-logm">${esc(m)}</h3>`;last=m}
+      const src=PIC[r.q[5]]||'';h+=`<button type="button" class="m-logr" data-n="${esc(r.n)}"><span class="m-logk">${rows.length-k}</span><img alt="" src="${src}"><span class="m-logt"><b>${esc(r.n)}</b><small>${esc(r.how)}${r.q[3]?' · '+esc(r.q[3]):''}</small></span><span class="m-logd">${when(r.t)}</span></button>`});
+    return h}
+  {const st=document.createElement('style');st.textContent=`
+    #pnl .m-logn{margin:14px 2px 4px;color:#6b7280;font:500 14px/1.3 Inter,system-ui,sans-serif}
+    #pnl .m-logm{margin:16px 2px 6px;font:400 17px/1.2 'Permanent Marker',cursive;color:#1b2535}
+    #pnl .m-logr{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;margin:0 0 6px;background:#fff;border:0;border-radius:14px;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(20,25,35,.06)}
+    #pnl .m-logr img{width:44px;height:44px;object-fit:contain;flex:none}
+    #pnl .m-logk{min-width:26px;color:#9aa0aa;font:600 12px/1 Inter,system-ui,sans-serif;text-align:right}
+    #pnl .m-logt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+    #pnl .m-logt b{font:600 15px/1.25 Inter,system-ui,sans-serif;color:#1b2535;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #pnl .m-logt small{font:400 13px/1.25 Inter,system-ui,sans-serif;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #pnl .m-logd{flex:none;color:#6b7280;font:500 13px/1 Inter,system-ui,sans-serif}`;document.head.appendChild(st)}
   function drawFav(cv,F){const g=cv.getContext('2d'),Wc=cv.width,Hc=cv.height;const pts=F.map(n=>PL[PIX.get(n)]).filter(Boolean);if(!pts.length)return;
     let x0=Math.min(...pts.map(q=>q[0])),x1=Math.max(...pts.map(q=>q[0])),y0=Math.min(...pts.map(q=>q[1])),y1=Math.max(...pts.map(q=>q[1]));
     const pad=700;x0-=pad;x1+=pad;y0-=pad;y1+=pad;const s=Math.min(Wc/(x1-x0),Hc/(y1-y0)),cxm=(x0+x1)/2,cym=(y0+y1)/2,P=(x,y)=>[Wc/2+(x-cxm)*s,Hc/2+(y-cym)*s];
@@ -7877,6 +7902,10 @@ body.v2 #card:not([hidden]){animation:v2card .5s cubic-bezier(.22,1,.36,1)}
   const t=document.createElement('div');t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:80;max-width:86vw;background:#1b2535;color:#fff;font:600 14px/1.35 Inter,system-ui,sans-serif;padding:12px 16px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center';
   t.textContent='Your phone is only sharing a rough location (about '+Math.round(GEO.acc)+' m), so landmarks can’t colour in. Turn on Precise Location: Settings → Privacy & Security → Location Services → Safari Websites.';
   t.onclick=()=>t.remove();document.body.appendChild(t);setTimeout(()=>t.remove(),12000)}catch(e){}},3000)})();
+
+/* 31 Dec: note the time each landmark is first walked past, for the Log in Me */
+(()=>{setInterval(()=>{try{const W=JSON.parse(localStorage.getItem('goto_cb_walked')||'[]');if(!W.length)return;let T={};try{T=JSON.parse(localStorage.getItem('goto_cb_walked_t')||'{}')}catch(_){}
+  let ch=false;for(const n of W)if(!(n in T)){T[n]=window.__logBoot?Date.now():0;ch=true}if(ch)localStorage.setItem('goto_cb_walked_t',JSON.stringify(T));window.__logBoot=true}catch(e){}},1500)})();
 </script><script>/* 28 Dec: accounts and location.
    Accounts use Supabase (email link or 6-digit code, Apple, Google). The project's address and public key come from
    config.js (written at deploy time from GitHub Secrets); with no config the sheets still show, and sign-up is simulated.
