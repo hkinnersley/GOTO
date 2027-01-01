@@ -125,18 +125,23 @@ function open(){let O=document.getElementById('gglobe');if(O)O.remove();O=docume
     // drag to spin (world view)
     const P=new Map();let drag=null,pinch=null,thumb=null,lastTap=0,lastXY=[0,0],moved=false;
     const clampK=k=>Math.max(.8,Math.min(60,k));
+    // degrees per pixel at the centre; sideways moves are scaled for latitude so the land stays under your finger
+    function panBy(dx,dy){const dpp=57.2958/(base()*V.k),lat=-V.r[1]*Math.PI/180,c=Math.max(.25,Math.cos(lat));const a=dx*dpp/c,b=-dy*dpp;V.r=[V.r[0]+a,Math.max(-80,Math.min(80,V.r[1]+b))];return [a,b]}
+    let gl=0;function glide(v){cancelAnimationFrame(gl);let [va,vb]=v;if(Math.hypot(va,vb)<.002)return;let last=performance.now();
+      const step=t=>{const dt=Math.min(40,t-last);last=t;V.r=[V.r[0]+va*dt,Math.max(-80,Math.min(80,V.r[1]+vb*dt))];const f=Math.pow(.992,dt);va*=f;vb*=f;redraw(true);if(Math.hypot(va,vb)>.001&&alive)gl=requestAnimationFrame(step)};gl=requestAnimationFrame(step)}
     function zoomAt(k,cxp,cyp){const r=svg.getBoundingClientRect();const x=cxp-r.left,y=cyp-r.top;proj.rotate(V.r).scale(base()*V.k).translate([Wd/2,Ht*.54]);const g0=proj.invert([x,y]);V.k=k;
       if(!g0||isNaN(g0[0])||V.lvl===0)return;proj.scale(base()*V.k);const p1=proj(g0);if(!p1)return;const dpp=57/(base()*V.k);V.r=[V.r[0]-(p1[0]-x)*dpp,Math.max(-80,Math.min(80,V.r[1]+(p1[1]-y)*dpp))]}
-    svg.addEventListener('pointerdown',e=>{spin=false;cancelAnimationFrame(anim);svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=false;
+    svg.addEventListener('pointerdown',e=>{spin=false;cancelAnimationFrame(anim);cancelAnimationFrame(gl);svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=false;
       const now=performance.now();
       if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:V.k};drag=null;thumb=null;return}
       if(now-lastTap<320&&Math.hypot(e.clientX-lastXY[0],e.clientY-lastXY[1])<40){thumb={y:e.clientY,k:V.k};drag=null;return}
-      drag={x:e.clientX,y:e.clientY,r:V.r.slice()}});
+      drag={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,t:performance.now(),v:[0,0]}});
     svg.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);
       if(pinch&&P.size>=2){const [a,b]=[...P.values()];zoomAt(clampK(pinch.k*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d),(a[0]+b[0])/2,(a[1]+b[1])/2);moved=true;redraw(true);return}
       if(thumb){const dy=e.clientY-thumb.y;if(Math.abs(dy)>3)moved=true;V.k=clampK(thumb.k*Math.exp(dy*.009));redraw(true);return}
-      if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)moved=true;const k=57/(base()*V.k);V.r=[drag.r[0]+dx*k,Math.max(-80,Math.min(80,drag.r[1]-dy*k))];redraw(true)}});
-    const up=e=>{P.delete(e.pointerId);const now=performance.now();
+      if(drag){const now=performance.now(),ddx=e.clientX-drag.lx,ddy=e.clientY-drag.ly;drag.lx=e.clientX;drag.ly=e.clientY;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)moved=true;
+        const d=panBy(ddx,ddy);const dt=Math.max(1,now-drag.t);drag.t=now;drag.v=[drag.v[0]*.6+d[0]/dt*.4,drag.v[1]*.6+d[1]/dt*.4];redraw(true)}});
+    const up=e=>{P.delete(e.pointerId);const now=performance.now();if(drag&&moved&&!pinch&&!thumb&&now-drag.t<60)glide(drag.v);
       if(thumb&&!moved){tween({r:V.r.slice(),k:clampK(V.k*2.2)},350);lastTap=0}   // double-tap without sliding: zoom in a step
       else if(!pinch&&!thumb&&!moved){lastTap=now;lastXY=[e.clientX,e.clientY]}
       if(P.size<2)pinch=null;if(!P.size){thumb=null;drag=null}};
