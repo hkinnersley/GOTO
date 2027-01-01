@@ -7536,11 +7536,8 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
     const cap=MV==='fav'?`♥ ${L.length} favourite${L.length>1?'s':''} · open on the map`:`${L.length} place${L.length>1?'s':''} · open on the map`;
     return h+`<div class="m-fav" data-a="mapopen" role="button" aria-label="Open these on the map"><canvas width="700" height="760"></canvas><span class="m-cap">${cap}</span></div>`}
   function galPane(C){let photos=[];try{photos=photoPlaces().filter(n=>PIX.has(n)).flatMap(n=>placePhotos(n).map(src=>[n,src]))}catch(e){}
-    const icons=[...C.all].filter(n=>PIX.has(n)).sort();
-    let h=`<div class="m-seg" role="tablist"><button type="button" role="tab" data-g="photos" aria-selected="${GV==='photos'}">Photos · ${photos.length}</button><button type="button" role="tab" data-g="icons" aria-selected="${GV==='icons'}">Collection · ${icons.length}</button></div>`;
-    if(GV==='photos')h+=photos.length?`<div class="m-gal">${photos.slice(0,60).map(([n,src])=>`<button type="button" data-n="${esc(n)}" aria-label="${esc(n)}"><img src="${src}" alt=""></button>`).join('')}</div>`:`<div class="m-empty">Photos you take with + show up here, and on each place’s card too.</div>`;
-    else h+=icons.length?`<div class="m-gal">${icons.slice(0,120).map(n=>{const q=PL[PIX.get(n)];return `<button type="button" class="m-ic" data-n="${esc(n)}" aria-label="${esc(n)}"><img src="${PIC[q[5]]}" alt=""></button>`}).join('')}</div>`:`<div class="m-empty">Every place you colour in is collected here.</div>`;
-    return h}
+    // 1 Jan: photos only (the icon collection now lives in Log)
+    return photos.length?`<div class="m-gal">${photos.map(([n,src])=>`<button type="button" data-n="${esc(n)}" aria-label="${esc(n)}"><img src="${src}" alt=""></button>`).join('')}</div>`:`<div class="m-empty">Photos you take with + show up here, and on each place’s card too.</div>`}
   function decorate(){const p=document.getElementById('pnl');const inn=p&&p.querySelector('.in');if(!inn)return;const h1=inn.querySelector('h1');if(!h1)return;
     // the old title, the Challenges | Lists switch and the intro line go
     const seg=inn.querySelector('.cseg');if(seg){const c0=seg.querySelector('button');if(c0&&c0.getAttribute('aria-selected')!=='true'){c0.click();return}seg.remove()}const lede=h1.nextElementSibling&&h1.nextElementSibling.matches('p.lede')?h1.nextElementSibling:null;if(lede)lede.remove();
@@ -7559,10 +7556,12 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
     tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;try{tick(4)}catch(_){}show()};
     inn.append(tabs,chal,fav,log,gal);show();
     log.addEventListener('click',e=>{const c=e.target.closest('.m-logc');if(!c)return;e.stopImmediatePropagation();const r=(window.__LOGROWS||[])[+c.dataset.l];if(!r)return;
-      let o=document.getElementById('logsh');if(o)o.remove();o=H('div',null);o.id='logsh';
-      o.innerHTML=`<div class="ls-bg"></div><div class="ls-box" role="dialog" aria-label="${esc(r.n)}"><img alt="" src="${r.src}"><div class="ls-k">No. ${r.k}</div><b>${esc(r.n)}</b><p>${esc(r.how)}${r.area?' · '+esc(r.area):''}</p>${r.when?`<p class="ls-d">${esc(r.when)}</p>`:'<p class="ls-d">Before we kept dates</p>'}<button type="button" class="ls-go">Show on the map</button><button type="button" class="ls-x">Close</button></div>`;
-      document.body.appendChild(o);const close=()=>o.remove();o.querySelector('.ls-bg').onclick=close;o.querySelector('.ls-x').onclick=close;
-      o.querySelector('.ls-go').onclick=()=>{close();try{closePanel()}catch(_){}const q=PL[PIX.get(r.n)];if(!q)return;tween([q[0],q[1]],rAtZoom(16.4),1,600);setTimeout(()=>{try{card(q)}catch(_){}},650)}},true);
+      // 1 Jan: tapping an icon opens that place's card right here, over Me
+      const q=PL[PIX.get(r.n)];if(!q)return;let bg=document.getElementById('logbg');if(!bg){bg=document.createElement('div');bg.id='logbg';document.body.appendChild(bg)}
+      document.body.classList.add('logcard');try{card(q)}catch(_){}
+      const C=document.getElementById('card');const done=()=>{document.body.classList.remove('logcard');bg.remove();mo.disconnect()};
+      const mo=new MutationObserver(()=>{if(C.hidden||!C.classList.contains('on')&&C.className.includes('on')===false&&getComputedStyle(C).visibility==='hidden'||!document.body.classList.contains('pnl'))done()});mo.observe(C,{attributes:true,attributeFilter:['hidden','class']});const cx0=document.getElementById('cardx');if(cx0)cx0.addEventListener('click',()=>setTimeout(done,0),{once:true});
+      bg.onclick=()=>{try{const x=document.getElementById('cardx');if(x)x.click();else C.hidden=true}catch(_){C.hidden=true}done()}},true);
     gal.onclick=fav.onclick=log.onclick=e=>{const b=e.target.closest('[data-a],[data-g],[data-m],[data-n]');if(!b)return;
       if(b.dataset.g){GV=b.dataset.g;gal.innerHTML=galPane(counts());return}
       if(b.dataset.m){MV=b.dataset.m;fav.innerHTML=mapPane(counts());const cv=fav.querySelector('canvas');if(cv){cv.dataset.d=1;drawFav(cv,mapList(counts()))}return}
@@ -8151,6 +8150,9 @@ body.v2 #card:not([hidden]){animation:v2card .5s cubic-bezier(.22,1,.36,1)}
     const ch=document.getElementById('addch');if(ch)ch.hidden=true;suggest()},true);
 })();
 </script><style id="goto-jan1">
+body.logcard #card{z-index:12!important}
+#logbg{position:fixed;inset:0;z-index:11;background:rgba(20,25,35,.35)}
+
 #pnl .m-logg{grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:4px 2px!important;width:100%;box-sizing:border-box}
 #pnl .m-logc{background:none!important;box-shadow:none!important;border-radius:0!important;padding:2px!important;min-width:0}
 #pnl .m-logc img{width:100%;height:100%;object-fit:contain}
