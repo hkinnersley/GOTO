@@ -41,9 +41,9 @@ const st=document.createElement('style');st.textContent=css;document.head.append
 
 function open(){let O=document.getElementById('gglobe');if(O)O.remove();O=document.createElement('div');O.id='gglobe';
   O.innerHTML=`<div class="gg-top"><button class="gg-b gg-back" type="button" aria-label="Zoom out" hidden>‹</button><div class="gg-t"><b>Your world</b><small></small></div><button class="gg-b gg-x" type="button" aria-label="Close">×</button></div>
-  <svg xmlns="http://www.w3.org/2000/svg"><defs><filter id="gg-stk" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.8" result="d"/><feFlood flood-color="#fbf8f1"/><feComposite in2="d" operator="in" result="rim"/><feGaussianBlur in="d" stdDeviation="1" result="b"/><feOffset in="b" dy="1.2" result="o"/><feFlood flood-color="#1c2230" flood-opacity=".25"/><feComposite in2="o" operator="in" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g class="gg-map"></g><g class="gg-pins"></g></svg><div class="gg-hint"></div>`;
+  <svg xmlns="http://www.w3.org/2000/svg"><defs><filter id="gg-stk" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.8" result="d"/><feFlood flood-color="#fbf8f1"/><feComposite in2="d" operator="in" result="rim"/><feGaussianBlur in="d" stdDeviation="1" result="b"/><feOffset in="b" dy="1.2" result="o"/><feFlood flood-color="#1c2230" flood-opacity=".25"/><feComposite in2="o" operator="in" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="gg-stkg" x="-25%" y="-25%" width="150%" height="150%"><feColorMatrix in="SourceGraphic" type="saturate" values="0" result="g0"/><feComponentTransfer in="g0" result="g1"><feFuncR type="linear" slope=".55" intercept=".38"/><feFuncG type="linear" slope=".55" intercept=".38"/><feFuncB type="linear" slope=".55" intercept=".4"/></feComponentTransfer><feMorphology in="SourceAlpha" operator="dilate" radius="1.8" result="d"/><feFlood flood-color="#fbf8f1"/><feComposite in2="d" operator="in" result="rim"/><feGaussianBlur in="d" stdDeviation="1" result="b"/><feOffset in="b" dy="1.2" result="o"/><feFlood flood-color="#1c2230" flood-opacity=".18"/><feComposite in2="o" operator="in" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="rim"/><feMergeNode in="g1"/></feMerge></filter></defs><g class="gg-lab"></g><g class="gg-map"></g><g class="gg-lab2"></g><g class="gg-pins"></g></svg><div class="gg-hint"></div>`;
   document.body.appendChild(O);
-  const svg=O.querySelector('svg'),G=O.querySelector('.gg-map'),PINS=O.querySelector('.gg-pins'),T=O.querySelector('.gg-t b'),S=O.querySelector('.gg-t small'),HINT=O.querySelector('.gg-hint'),BACK=O.querySelector('.gg-back');
+  const svg=O.querySelector('svg'),LAB=O.querySelector('.gg-lab2'),G=O.querySelector('.gg-map'),PINS=O.querySelector('.gg-pins'),T=O.querySelector('.gg-t b'),S=O.querySelector('.gg-t small'),HINT=O.querySelector('.gg-hint'),BACK=O.querySelector('.gg-back');
   let alive=true;const close=()=>{alive=false;O.remove()};O.querySelector('.gg-x').onclick=close;
   S.textContent='Loading…';
   load().then(w=>{if(!alive)return;const d3=window.d3,tp=window.topojson;
@@ -59,8 +59,24 @@ function open(){let O=document.getElementById('gglobe');if(O)O.remove();O=docume
     const hi=()=>V.lvl===2&&HIDATA?HIDATA:geo;let HIDATA=null;
     function mk(tag,at){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in at)e.setAttribute(k,at[k]);return e}
     function vis(lon,lat){const r=proj.rotate();return d3.geoDistance([lon,lat],[-r[0],-r[1]])<Math.PI/2-.02}
+
+    const CONTS=[['Europe',15,53],['Africa',20,6],['Asia',88,46],['North America',-100,46],['South America',-60,-14],['Australia',134,-25]];
+    const SEAS0=[['Atlantic',-38,28],['Pacific',-150,10],['Indian Ocean',78,-22],['Arctic',0,82]];
+    const SEAS1=[['North Sea',3.5,56],['Mediterranean',17,35.2],['Atlantic',-17,46],['Baltic',19.5,57.5]];
+    const SEAS2=[['North Sea',2.2,55.6],['Irish Sea',-4.9,53.8],['English Channel',-2.2,50.15]];
+    const vin=(lo,la)=>{const r=proj.rotate();return d3.geoDistance([lo,la],[-r[0],-r[1]])<1.15};
+    function txt(x,y,t,o={}){const e=mk('text',{x,y,'text-anchor':'middle','font-family':"'Permanent Marker',cursive",'font-size':o.fs||13,'letter-spacing':o.ls||1.2,fill:o.col||'#1b2535',stroke:'#f6f1e6','stroke-width':o.sea?0:3.2,'paint-order':'stroke','stroke-linejoin':'round',opacity:o.op||1});if(o.sea)e.setAttribute('font-style','italic');e.textContent=o.up?t.toUpperCase():t;if(o.city)e.setAttribute('data-city','1');LAB.appendChild(e);return e}
+    function labels(){const D=hi();
+      if(V.lvl===0){for(const [n,lo,la] of CONTS)if(vin(lo,la)){const p=proj([lo,la]);txt(p[0],p[1],n,{fs:12,up:true,ls:1.6})}
+        for(const [n,lo,la] of SEAS0)if(vin(lo,la)){const p=proj([lo,la]);txt(p[0],p[1],n,{fs:11,col:'#7f98ad',sea:true,ls:2.2,up:true})}}
+      else if(V.lvl===1){const seen=[];for(const f of D.cn.features){const c=d3.geoCentroid(f);if(!vis(c[0],c[1]))continue;const a=path.area(f);if(a<900)continue;const p=proj(c);
+          if(p[0]<10||p[0]>Wd-10||p[1]<110||p[1]>Ht-40)continue;if(seen.some(q=>Math.abs(q[0]-p[0])<70&&Math.abs(q[1]-p[1])<18))continue;seen.push(p);txt(p[0],p[1],f.properties.name.replace('United Kingdom','UK').replace('Bosnia and Herz.','Bosnia'),{fs:11,up:true,ls:1.1,op:.85})}
+        for(const [n,lo,la] of SEAS1)if(vis(lo,la)){const p=proj([lo,la]);txt(p[0],p[1],n,{fs:11,col:'#7f98ad',sea:true,ls:2,up:true})}}
+      else{for(const f of D.cn.features){const nm=f.properties.name;if(!['Ireland','France','Belgium','Netherlands','Norway','Denmark'].includes(nm))continue;const c=d3.geoCentroid(f);const p=proj(nm==='France'?[1.5,49.6]:nm==='Norway'?[7,59.5]:c);if(p[0]<10||p[0]>Wd-10||p[1]<110||p[1]>Ht-40)continue;txt(p[0],p[1],nm,{fs:12,up:true,op:.7})}
+        for(const [n,lo,la] of SEAS2)if(vis(lo,la)){const p=proj([lo,la]);txt(p[0],p[1],n,{fs:11,col:'#7f98ad',sea:true,ls:2,up:true})}}}
+    function cityLabel(x,y,name,on,sz){txt(x,y+sz*.08+15,name,{fs:13,up:true,ls:1.2,col:on?'#1b2535':'#8a8f98',city:true})}
     function marker(x,y,icon,n,sz,onTap){const g=mk('g',{class:'gg-st',transform:`translate(${x-sz/2},${y-sz*.92})`});
-      g.appendChild(mk('image',{href:icon,width:sz,height:sz,filter:'url(#gg-stk)'}));
+      g.appendChild(mk('image',{href:icon,width:sz,height:sz,filter:n?'url(#gg-stk)':'url(#gg-stkg)'}));
       if(n){const t=mk('text',{x:sz*.8,y:sz*.32,'text-anchor':'middle','font-family':"'Permanent Marker',cursive",'font-size':Math.round(sz*.44),fill:'#d8283b',stroke:'#fbf8f1','stroke-width':5,'paint-order':'stroke','stroke-linejoin':'round'});t.textContent=n;g.appendChild(t)}
       g.addEventListener('pointerdown',e=>e.stopPropagation());g.addEventListener('click',e=>{e.stopPropagation();onTap()});return g}
     function dot(x,y){return mk('circle',{cx:x,cy:y,r:4.5,fill:'#b9bcc2',stroke:'#fff','stroke-width':2})}
@@ -75,15 +91,21 @@ function open(){let O=document.getElementById('gglobe');if(O)O.remove();O=docume
       G.appendChild(mk('path',{d:path(D.land),fill:'#f6f1e6',stroke:'#1b2535','stroke-width':1.2,'stroke-linejoin':'round'}));
       for(const f of D.cn.features)if(been.some(c=>COUNTRY[c.cc]&&COUNTRY[c.cc].topo===f.properties.name))G.appendChild(mk('path',{d:path(f),fill:'#fbe3b5',stroke:'#1b2535','stroke-width':1.3}));
       G.appendChild(mk('path',{d:path(D.br),fill:'none',stroke:'#1b2535','stroke-width':.6,'stroke-opacity':.45}));
-      PINS.innerHTML='';const sz=Math.max(40,Math.min(58,Wd*.13));
+      LAB.innerHTML='';labels();PINS.innerHTML='';const sz=Math.max(40,Math.min(58,Wd*.13));
       for(const s of SOON){if((V.lvl>=1&&s.ct!==V.ct)||(V.lvl>=2&&s.cc!==V.cc)||!vis(s.lon,s.lat))continue;const p=proj([s.lon,s.lat]);PINS.appendChild(dot(p[0],p[1]))}
       if(V.lvl===0){for(const ct of [...new Set(been.map(c=>c.ct))]){const cs=been.filter(c=>c.ct===ct);const top=cs.slice().sort((a,b)=>C[b.id]-C[a.id])[0];const cc=CONT[ct]||{lon:top.lon,lat:top.lat};
           if(!vis(top.lon,top.lat))continue;const p=proj([top.lon,top.lat]);PINS.appendChild(marker(p[0],p[1],top.icon,cs.reduce((a,c)=>a+C[c.id],0),sz,()=>go(1,ct)))}}
       else if(V.lvl===1){for(const cc of [...new Set(been.filter(c=>c.ct===V.ct).map(c=>c.cc))]){const cs=been.filter(c=>c.cc===cc);const top=cs.slice().sort((a,b)=>C[b.id]-C[a.id])[0];const K=COUNTRY[cc]||{lon:top.lon,lat:top.lat};
           const p=proj([K.lon,K.lat]);PINS.appendChild(marker(p[0],p[1],top.icon,cs.reduce((a,c)=>a+C[c.id],0),sz,()=>go(2,V.ct,cc)))}}
       else{const S2=sz*.95,placed=[];for(const c of been.filter(c=>c.cc===V.cc).sort((a,b)=>C[b.id]-C[a.id])){let [x,y]=proj([c.lon,c.lat]);let tries=0;while(placed.some(q=>Math.abs(q[0]-x)<S2*.95&&Math.abs(q[1]-y)<S2*.95)&&tries<8){x+=S2*.55;y-=S2*.35;tries++}placed.push([x,y]);
-  PINS.appendChild(marker(x,y,c.icon,C[c.id],S2,()=>{if(c.id===HERE){close();return}location.href=ROOT+c.href}))}}
+  PINS.appendChild(marker(x,y,c.icon,C[c.id],S2,()=>{if(c.id===HERE){close();return}location.href=ROOT+c.href}));cityLabel(x,y,c.name,C[c.id]>0,S2)}}
+      declutter();
     }
+    function declutter(){try{const rc=e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}};
+      const B=[...PINS.querySelectorAll('.gg-st image')].map(rc);const hit=(a,b)=>a.x<b.x+b.w-2&&a.x+a.w>b.x+2&&a.y<b.y+b.h-2&&a.y+a.h>b.y+2;
+      const sv=svg.getBoundingClientRect();for(const t of [...LAB.querySelectorAll('text')]){const r0=rc(t);if(!t.dataset.city&&(r0.x<sv.left+4||r0.x+r0.w>sv.right-4)){t.remove();continue}if(!B.some(b=>hit(r0,b)))continue;
+        if(t.dataset.city){const s=B[0].w,x0=+t.getAttribute('x'),y0=+t.getAttribute('y')-s*.62;t.setAttribute('y',y0);t.setAttribute('text-anchor','start');t.setAttribute('x',x0+s*.58);
+        if(rc(t).x+rc(t).w>Wd-6||B.some(b=>hit(rc(t),b))){t.setAttribute('text-anchor','end');t.setAttribute('x',x0-s*.58)}if(B.some(b=>hit(rc(t),b)))t.remove()}else t.remove()}}catch(e){}}
     function label(){BACK.hidden=V.lvl===0;if(V.lvl===0){T.textContent='Your world';S.textContent=tot?`${tot} place${tot===1?'':'s'} · ${nT} continent${nT===1?'':'s'} · ${nC} countr${nC===1?'y':'ies'} · ${started.length} cit${started.length===1?'y':'ies'}`:'Colour in places and they’ll show up here';HINT.textContent='Drag to spin · pinch, or double-tap and slide, to zoom'}
       else if(V.lvl===1){T.textContent=V.ct;const cs=been.filter(c=>c.ct===V.ct);S.textContent=`${cs.reduce((a,c)=>a+C[c.id],0)} places · ${new Set(cs.map(c=>c.cc)).size} countr${new Set(cs.map(c=>c.cc)).size===1?'y':'ies'}`;HINT.textContent='Tap a sticker to zoom in'}
       else{T.textContent=(COUNTRY[V.cc]||{}).name||V.cc;const cs=been.filter(c=>c.cc===V.cc);const st2=cs.filter(c=>C[c.id]>0);S.textContent=`${cs.reduce((a,c)=>a+C[c.id],0)} places · ${st2.length} of ${cs.length} cities`;HINT.textContent='Tap a city to open its map'}}
