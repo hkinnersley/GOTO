@@ -7506,7 +7506,7 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
     if(counts.LA==null){let k=0;for(let i=0;i<PL.length;i++)if(isLm(i))k++;counts.LA=k}
     return {pl,lm,lmAll:counts.LA,fav:favs().length,all:seen}}
   // 25 Dec: progress. Landmarks and hidden finds are a set you can finish, so they get a %; places get a count and a level
-  const LEVELS=[[0,'Newcomer'],[5,'Explorer'],[15,'Regular'],[30,'Local'],[60,'Insider'],[100,'Legend'],[175,'Icon'],[275,'Hall of Famer'],[400,'Immortal'],[600,'Oracle'],[900,'Myth'],[1500,'goto God']];
+  const LEVELS=[[0,'Newcomer'],[5,'Explorer'],[15,'Regular'],[30,'Local'],[60,'Insider'],[100,'Legend'],[175,'Icon'],[275,'Hall of Famer'],[400,'Immortal'],[600,'Oracle'],[900,'Myth'],[1500,'God']];
   function progress(C){const H_=window.HUNT||new Map();
     if(progress.T==null){let lm=0,hd=0;for(let i=0;i<PL.length;i++){const q=PL[i];if(!q)continue;if(H_.has(q[2]))hd++;else if(isLm(i))lm++}progress.T={lm,hd}}
     let lm=0,hd=0,pl=0;for(const n of C.all){const i=PIX.get(n);if(i==null)continue;if(H_.has(n))hd++;else if(isLm(i))lm++;else pl++}
@@ -7522,7 +7522,7 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
       tile(ring(lp,'#c8102e'),'Landmarks',`${P.lm} of ${P.lmAll}`)+
       (P.hdAll?tile(ring(hp,'#2f8a4e'),'Hidden',`${P.hd} of ${P.hdAll}`):'')+
       tile(ring(f,'#1b2535',String(P.pl)),'Places',cur[1]));
-    const nxl=H('div','m-nx',nx?`${more} more place${more===1?'':'s'} to become ${/^[AEIOU]/.test(nx[1])?'an':'a'} <b>${nx[1]}</b>`:`You’re a ${esc(window.CITY_NAME||'London')} <b>goto God</b>`);
+    const nxl=H('div','m-nx',nx?`${more} more place${more===1?'':'s'} to become ${/^[AEIOU]/.test(nx[1])?'an':'a'} <b>${nx[1]}</b>`:`You’re a ${esc(window.CITY_NAME||'London')} <b>God</b>`);
     wrap.append(g,nxl);
     requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{for(const e of wrap.querySelectorAll('.fl'))e.style.strokeDashoffset=e.dataset.to},120)));
     return wrap}
