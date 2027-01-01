@@ -84,23 +84,29 @@ function open(){let O=document.getElementById('gglobe');if(O)O.remove();O=docume
       const near=CITIES.slice().sort((a,b)=>d3.geoDistance([a.lon,a.lat],ctr)-d3.geoDistance([b.lon,b.lat],ctr))[0];
       const ct=lv>=1?near.ct:null,cc=lv>=2?near.cc:null;if(lv!==V.lvl||ct!==V.ct||cc!==V.cc){V.lvl=lv;V.ct=ct;V.cc=cc;label();if(lv===2)loadHi()}}
     function loadHi(){if(HIDATA)return;hires().then(w=>{HIDATA={land:tp.feature(w,w.objects.land),cn:tp.feature(w,w.objects.countries),br:tp.mesh(w,w.objects.countries,(a,b)=>a!==b)};draw()}).catch(()=>{})}
-    function draw(){size();setLevel();const D=hi();proj.rotate(V.r).scale(base()*V.k).translate([Wd/2,Ht*.54]);
-      G.innerHTML='';const sph={type:'Sphere'};
-      G.appendChild(mk('path',{d:path(sph),fill:'#dfe9f0',stroke:'#1b2535','stroke-width':2}));
-      G.appendChild(mk('path',{d:path(d3.geoGraticule10()),fill:'none',stroke:'#c6d4de','stroke-width':.7}));
-      G.appendChild(mk('path',{d:path(D.land),fill:'#f6f1e6',stroke:'#1b2535','stroke-width':1.2,'stroke-linejoin':'round'}));
-      for(const f of D.cn.features)if(been.some(c=>COUNTRY[c.cc]&&COUNTRY[c.cc].topo===f.properties.name))G.appendChild(mk('path',{d:path(f),fill:'#fbe3b5',stroke:'#1b2535','stroke-width':1.3}));
-      G.appendChild(mk('path',{d:path(D.br),fill:'none',stroke:'#1b2535','stroke-width':.6,'stroke-opacity':.45}));
-      LAB.innerHTML='';labels();PINS.innerHTML='';const sz=Math.max(40,Math.min(58,Wd*.13));
+    // 1 Jan (smoother): the map's shapes are kept and only reshaped each frame; while a finger is on the globe it draws the lighter outline
+    // and skips names, then redraws in full detail a moment after you let go.
+    let NODES=null,FAST=false,settle=0,lastPinKey='';
+    function nodes(){if(NODES)return NODES;G.innerHTML='';NODES={sph:mk('path',{fill:'#dfe9f0',stroke:'#1b2535','stroke-width':2}),grat:mk('path',{fill:'none',stroke:'#c6d4de','stroke-width':.7}),
+      land:mk('path',{fill:'#f6f1e6',stroke:'#1b2535','stroke-width':1.2,'stroke-linejoin':'round'}),hiC:mk('g',{}),br:mk('path',{fill:'none',stroke:'#1b2535','stroke-width':.6,'stroke-opacity':.45})};
+      for(const k of ['sph','grat','land','hiC','br'])G.appendChild(NODES[k]);return NODES}
+    const GRAT=d3.geoGraticule10();
+    function draw(){size();setLevel();const N=nodes();const D=FAST?geo:hi();proj.rotate(V.r).scale(base()*V.k).translate([Wd/2,Ht*.54]);
+      N.sph.setAttribute('d',path({type:'Sphere'}));N.grat.setAttribute('d',path(GRAT)||'');N.land.setAttribute('d',path(D.land)||'');N.br.setAttribute('d',path(D.br)||'');
+      let hiD='';for(const f of D.cn.features)if(been.some(c=>COUNTRY[c.cc]&&COUNTRY[c.cc].topo===f.properties.name))hiD+=path(f)||'';
+      if(!N.hiC.firstChild)N.hiC.appendChild(mk('path',{fill:'#fbe3b5',stroke:'#1b2535','stroke-width':1.3}));N.hiC.firstChild.setAttribute('d',hiD);
+      LAB.innerHTML='';PINS.innerHTML='';const sz=Math.max(40,Math.min(58,Wd*.13));
       for(const s of SOON){if((V.lvl>=1&&s.ct!==V.ct)||(V.lvl>=2&&s.cc!==V.cc)||!vis(s.lon,s.lat))continue;const p=proj([s.lon,s.lat]);PINS.appendChild(dot(p[0],p[1]))}
-      if(V.lvl===0){for(const ct of [...new Set(been.map(c=>c.ct))]){const cs=been.filter(c=>c.ct===ct);const top=cs.slice().sort((a,b)=>C[b.id]-C[a.id])[0];const cc=CONT[ct]||{lon:top.lon,lat:top.lat};
+      if(V.lvl===0){for(const ct of [...new Set(been.map(c=>c.ct))]){const cs=been.filter(c=>c.ct===ct);const top=cs.slice().sort((a,b)=>C[b.id]-C[a.id])[0];
           if(!vis(top.lon,top.lat))continue;const p=proj([top.lon,top.lat]);PINS.appendChild(marker(p[0],p[1],top.icon,cs.reduce((a,c)=>a+C[c.id],0),sz,()=>go(1,ct)))}}
       else if(V.lvl===1){for(const cc of [...new Set(been.filter(c=>c.ct===V.ct).map(c=>c.cc))]){const cs=been.filter(c=>c.cc===cc);const top=cs.slice().sort((a,b)=>C[b.id]-C[a.id])[0];const K=COUNTRY[cc]||{lon:top.lon,lat:top.lat};
           const p=proj([K.lon,K.lat]);PINS.appendChild(marker(p[0],p[1],top.icon,cs.reduce((a,c)=>a+C[c.id],0),sz,()=>go(2,V.ct,cc)))}}
       else{const S2=sz*.95,placed=[];for(const c of been.filter(c=>c.cc===V.cc).sort((a,b)=>C[b.id]-C[a.id])){let [x,y]=proj([c.lon,c.lat]);let tries=0;while(placed.some(q=>Math.abs(q[0]-x)<S2*.95&&Math.abs(q[1]-y)<S2*.95)&&tries<8){x+=S2*.55;y-=S2*.35;tries++}placed.push([x,y]);
-  PINS.appendChild(marker(x,y,c.icon,C[c.id],S2,()=>{if(c.id===HERE){close();return}location.href=ROOT+c.href}));cityLabel(x,y,c.name,C[c.id]>0,S2)}}
-      declutter();
+  PINS.appendChild(marker(x,y,c.icon,C[c.id],S2,()=>{if(c.id===HERE){close();return}location.href=ROOT+c.href}));if(!FAST)cityLabel(x,y,c.name,C[c.id]>0,S2)}}
+      if(!FAST)declutter();
     }
+    // one frame at most per screen refresh; after movement stops, one detailed redraw
+    let rq=0;function redraw(fast){FAST=!!fast;if(!rq)rq=requestAnimationFrame(()=>{rq=0;draw();if(FAST){clearTimeout(settle);settle=setTimeout(()=>{FAST=false;draw()},140)}})}
     function declutter(){try{const rc=e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}};
       const B=[...PINS.querySelectorAll('.gg-st image')].map(rc);const hit=(a,b)=>a.x<b.x+b.w-2&&a.x+a.w>b.x+2&&a.y<b.y+b.h-2&&a.y+a.h>b.y+2;
       const sv=svg.getBoundingClientRect();for(const t of [...LAB.querySelectorAll('text')]){const r0=rc(t);if(!t.dataset.city&&(r0.x<sv.left+4||r0.x+r0.w>sv.right-4)){t.remove();continue}if(!B.some(b=>hit(r0,b)))continue;
@@ -112,34 +118,36 @@ function open(){let O=document.getElementById('gglobe');if(O)O.remove();O=docume
     let anim=null;
     function tween(to,ms=800){const fr={r:V.r.slice(),k:V.k};const t0=performance.now();cancelAnimationFrame(anim);
       const step=now=>{if(!alive)return;let t=Math.min(1,(now-t0)/ms);t=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-        V.r=[fr.r[0]+(to.r[0]-fr.r[0])*t,fr.r[1]+(to.r[1]-fr.r[1])*t];V.k=fr.k*Math.pow(to.k/fr.k,t);draw();if(t<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+        V.r=[fr.r[0]+(to.r[0]-fr.r[0])*t,fr.r[1]+(to.r[1]-fr.r[1])*t];V.k=fr.k*Math.pow(to.k/fr.k,t);FAST=t<1;draw();if(t<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
     function target(lvl,ct,cc){if(lvl===0)return {r:[V.r[0],-38],k:1};if(lvl===1){const K=CONT[ct];return {r:[-K.lon,-K.lat],k:K.k}}const K=COUNTRY[cc];return {r:[-K.lon,-K.lat],k:K.k}}
     function go(lvl,ct,cc){spin=false;tween(target(lvl,ct,cc))}
     BACK.onclick=()=>go(V.lvl-1,V.ct,V.cc);
     // drag to spin (world view)
     const P=new Map();let drag=null,pinch=null,thumb=null,lastTap=0,lastXY=[0,0],moved=false;
     const clampK=k=>Math.max(.8,Math.min(60,k));
+    function zoomAt(k,cxp,cyp){const r=svg.getBoundingClientRect();const x=cxp-r.left,y=cyp-r.top;proj.rotate(V.r).scale(base()*V.k).translate([Wd/2,Ht*.54]);const g0=proj.invert([x,y]);V.k=k;
+      if(!g0||isNaN(g0[0])||V.lvl===0)return;proj.scale(base()*V.k);const p1=proj(g0);if(!p1)return;const dpp=57/(base()*V.k);V.r=[V.r[0]-(p1[0]-x)*dpp,Math.max(-80,Math.min(80,V.r[1]+(p1[1]-y)*dpp))]}
     svg.addEventListener('pointerdown',e=>{spin=false;cancelAnimationFrame(anim);svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=false;
       const now=performance.now();
       if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:V.k};drag=null;thumb=null;return}
       if(now-lastTap<320&&Math.hypot(e.clientX-lastXY[0],e.clientY-lastXY[1])<40){thumb={y:e.clientY,k:V.k};drag=null;return}
       drag={x:e.clientX,y:e.clientY,r:V.r.slice()}});
     svg.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);
-      if(pinch&&P.size>=2){const [a,b]=[...P.values()];V.k=clampK(pinch.k*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);moved=true;draw();return}
-      if(thumb){const dy=e.clientY-thumb.y;if(Math.abs(dy)>3)moved=true;V.k=clampK(thumb.k*Math.exp(dy*.009));draw();return}
-      if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)moved=true;const k=57/(base()*V.k);V.r=[drag.r[0]+dx*k,Math.max(-80,Math.min(80,drag.r[1]-dy*k))];draw()}});
+      if(pinch&&P.size>=2){const [a,b]=[...P.values()];zoomAt(clampK(pinch.k*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d),(a[0]+b[0])/2,(a[1]+b[1])/2);moved=true;redraw(true);return}
+      if(thumb){const dy=e.clientY-thumb.y;if(Math.abs(dy)>3)moved=true;V.k=clampK(thumb.k*Math.exp(dy*.009));redraw(true);return}
+      if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)moved=true;const k=57/(base()*V.k);V.r=[drag.r[0]+dx*k,Math.max(-80,Math.min(80,drag.r[1]-dy*k))];redraw(true)}});
     const up=e=>{P.delete(e.pointerId);const now=performance.now();
       if(thumb&&!moved){tween({r:V.r.slice(),k:clampK(V.k*2.2)},350);lastTap=0}   // double-tap without sliding: zoom in a step
       else if(!pinch&&!thumb&&!moved){lastTap=now;lastXY=[e.clientX,e.clientY]}
       if(P.size<2)pinch=null;if(!P.size){thumb=null;drag=null}};
     svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
-    svg.addEventListener('wheel',e=>{e.preventDefault();V.k=clampK(V.k*Math.exp(-e.deltaY*.002));draw()},{passive:false});
+    svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoomAt(clampK(V.k*Math.exp(-e.deltaY*.002)),e.clientX-r.left+r.left,e.clientY);redraw(true)},{passive:false});
     addEventListener('resize',()=>alive&&draw());
     {const cs=new Set(started.map(c=>c.cc)),ts=new Set(started.map(c=>c.ct));
      if(cs.size===1){const cc=[...cs][0];const K=COUNTRY[cc];if(K){V.r=[-K.lon,-K.lat];V.k=K.k;spin=false}}
      else if(ts.size===1){const K=CONT[[...ts][0]];if(K){V.r=[-K.lon,-K.lat];V.k=K.k;spin=false}}}
     label();draw();
-    const loop=()=>{if(!alive)return;if(spin&&V.lvl===0&&!P.size){V.r=[V.r[0]-0.12,V.r[1]];draw()}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+    const loop=()=>{if(!alive)return;if(spin&&V.lvl===0&&!P.size){V.r=[V.r[0]-0.12,V.r[1]];redraw(true)}requestAnimationFrame(loop)};requestAnimationFrame(loop);
   }).catch(()=>{S.textContent='Couldn’t load the globe. Check your connection and try again.'})}
 window.gotoGlobe=open;
 
