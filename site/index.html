@@ -8146,5 +8146,10 @@ body.v2 #card:not([hidden]){animation:v2card .5s cubic-bezier(.22,1,.36,1)}
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#addch [data-a=suggest]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
     const ch=document.getElementById('addch');if(ch)ch.hidden=true;suggest()},true);
 })();
-</script></body>
+</script><style id="goto-jan1">
+#pnl .m-logg{grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:4px 2px!important;width:100%;box-sizing:border-box}
+#pnl .m-logc{background:none!important;box-shadow:none!important;border-radius:0!important;padding:2px!important;min-width:0}
+#pnl .m-logc img{width:100%;height:100%;object-fit:contain}
+#pnl .m-acct{display:none!important}
+</style></body>
 </html>
