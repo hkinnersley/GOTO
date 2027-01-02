@@ -4310,7 +4310,7 @@ s.appendChild(b)});
     b.onclick=ev=>{ev.stopPropagation();tick&&tick(6);armRet();if(o.k&&window.enterCreator){closePanel();setTabUI('explore');enterCreator(o.k)}else if(o.f)friendMap(o.f)};return b}
   function openBatchMap(b,title){const idx=[...new Set(b.items.filter(e=>!e.ext).map(e=>e.i))];if(!idx.length)return;armRet();closePanel();setTabUI('explore');enterMode({kind:'chal',c:{n:title,b:'',sub:{},idx,list:1}})}
   // ---- mini maps: the real map underneath, every place as a full-size icon; crowded ones move out on a line from a red dot at the real spot ----
-  const MMC=new Map(),S_IC=50;
+  const MMC=new Map(),S_IC=40;
   function snapBase(idx,w,h){const S={MODE,F:F.slice(),R,u,FADE,CLM,CL:CLUS.slice(),anim,cv,cx,W,H,CX,CY,K,HITS,CLB,STH,need:typeof need!=='undefined'?need:false,LV:typeof LASTLV!=='undefined'?LASTLV:undefined};
     let out=null;
     let _me=null;try{if(typeof ME!=='undefined'&&ME&&ME.length>1){_me=[ME[0],ME[1]];ME[0]=1e9;ME[1]=1e9}}catch(e){}
@@ -4340,7 +4340,7 @@ s.appendChild(b)});
     for(let rd=0,imp=true;imp&&rd<40;rd++){imp=false;for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){if(L(i,P[j])+L(j,P[i])<L(i,P[i])+L(j,P[j])-1&&okd(P[j],i)&&okd(P[i],j)){const t=P[i];P[i]=P[j];P[j]=t;imp=true}}}
     return P}
   const IMC=new Map();const loadIm=src=>IMC.get(src)||(IMC.set(src,new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src})),IMC.get(src));
-  window.mmCompose=(i,w,h)=>compose(i,w,h);async function compose(idx,w,h){const b=snapBase(idx,w,h);if(!b)return null;const A=b.pts,N=A.length;
+  window.mmCompose=(i,w,h)=>compose(i,w,h);async function compose(idx,w,h){try{await document.fonts.load('13px "Permanent Marker"')}catch(e){}const b=snapBase(idx,w,h);if(!b)return null;const A=b.pts,N=A.length;
     // places off the frame (only when the batch spans more than the clamp allows) are pulled to the edge
     const Ac=A.map(p=>[Math.min(w-6,Math.max(6,p[0])),Math.min(h-6,Math.max(6,p[1]))]);
     const ST=window.MMSTYLE||'overlap';const P=ST==='overlap'?Ac.map(p=>p.slice()):layout(Ac,w,h);const ims=await Promise.all(idx.map(i=>loadIm(PIC[PL[i][5]])));
@@ -4350,16 +4350,16 @@ s.appendChild(b)});
     if(ST==='spread')for(let i=0;i<N;i++)if(moved(i)){const [x,y]=Ac[i];g.beginPath();g.arc(x,y,4.5,0,7);g.fillStyle='#fffdf9';g.fill();g.beginPath();g.arc(x,y,3,0,7);g.fillStyle='#c8102e';g.fill()}
     const RR=[];for(let i=0;i<N;i++){const im=ims[i];if(!im){RR.push(null);continue}const k=S_IC/Math.max(im.naturalWidth||im.width,im.naturalHeight||im.height);const iw=(im.naturalWidth||im.width)*k,ih=(im.naturalHeight||im.height)*k;RR.push([P[i][0]-iw/2,P[i][1]-ih/2,iw,ih])}
     // neighbourhood labels: one per area, placed beside its icons where it covers nothing (icons or other labels); skipped if there's no clear spot
-    const areaOf=i=>{try{const hh=homeOf(PL[i][0],PL[i][1]);if(hh&&hh.n)return hh.n.split(' & ')[0]}catch(e){}const a=(PL[i][3]||'').split(',')[0].trim();return a};
+    const areaOf=i=>{try{const hh=homeOf(PL[i][0],PL[i][1]);if(hh&&hh.n)return hh.n.replace(/ & /g,' + ')}catch(e){}const a=(PL[i][3]||'').split(',')[0].trim();return a};
     const wide=b.span>=6000,PB=typeof PBORO!=='undefined'?PBORO:{};const grp=new Map();idx.forEach((i,k)=>{const a=wide?PB[PL[i][2]]:areaOf(i);if(!a)return;if(!grp.has(a))grp.set(a,[]);grp.get(a).push(k)});
-    g.font='700 9.5px Inter,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
-    const hs=S_IC*.42,obs=P.map(p=>[p[0]-hs,p[1]-hs,p[0]+hs,p[1]+hs]);const hit=b=>obs.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);let nl=0;const NMAX=b.span<3600?3:b.span<6000?2:3;if(wide)g.font='700 10.5px Inter,system-ui,sans-serif';
-    for(const [a,ks] of [...grp.entries()].sort((x,y)=>y[1].length-x[1].length)){if(nl>=NMAX)break;const t=a.toUpperCase().split('').join(String.fromCharCode(8202));const tw=g.measureText(t).width;
+    g.font='400 12.5px "Permanent Marker",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+    const hs=S_IC*.42,obs=P.map(p=>[p[0]-hs,p[1]-hs,p[0]+hs,p[1]+hs]);const hit=b=>obs.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);let nl=0;const NMAX=4;if(wide)g.font='400 13px "Permanent Marker",sans-serif';
+    for(const [a,ks] of [...grp.entries()].sort((x,y)=>y[1].length-x[1].length)){if(nl>=NMAX)break;const t=a;const tw=g.measureText(t).width;
       const x0=Math.min(...ks.map(k=>P[k][0]))-hs,x1=Math.max(...ks.map(k=>P[k][0]))+hs,y0=Math.min(...ks.map(k=>P[k][1]))-hs,y1=Math.max(...ks.map(k=>P[k][1]))+hs,mx=(x0+x1)/2,my=(y0+y1)/2;
-      const cand=[[mx,y1+8],[mx,y0-8],[x1+tw/2+6,my],[x0-tw/2-6,my],[mx,y1+20],[mx,y0-20]];let put=null;
+      const cand=[[mx,y1+9],[mx,y0-9],[x1+tw/2+6,my],[x0-tw/2-6,my],[mx,y1+22],[mx,y0-22],[x1+tw/2+6,y0],[x0-tw/2-6,y0],[x1+tw/2+6,y1],[x0-tw/2-6,y1]];let put=null;
       for(const [cx,cy] of cand){const b=[cx-tw/2-3,cy-7,cx+tw/2+3,cy+7];if(b[0]<4||b[2]>w-4||b[1]<4||b[3]>h-4)continue;if(hit(b))continue;put=[cx,cy,b];break}
-      if(!put)continue;obs.push(put[2]);nl++;g.lineWidth=3.5;g.strokeStyle='rgba(255,253,249,.95)';g.strokeText(t,put[0],put[1]);g.fillStyle='#1b2535';g.fillText(t,put[0],put[1])}
-    const f=document.createElement('canvas');f.width=c.width;f.height=c.height;const fg=f.getContext('2d');fg.drawImage(c,0,0);fg.setTransform(DPR,0,0,DPR,0,0);for(let i=0;i<N;i++)if(RR[i])fg.drawImage(ims[i],RR[i][0],RR[i][1],RR[i][2],RR[i][3]);f.__P=P;f.__idx=idx;f.__base=c;f.__ims=ims;f.__R=RR;f.__dpr=DPR;
+      if(!put)continue;obs.push(put[2]);nl++;g.lineWidth=4;g.strokeStyle='rgba(255,253,249,.95)';g.strokeText(t,put[0],put[1]);g.fillStyle='#1b2535';g.fillText(t,put[0],put[1])}
+    const f=document.createElement('canvas');f.width=c.width;f.height=c.height;const fg=f.getContext('2d');fg.drawImage(c,0,0);fg.setTransform(DPR,0,0,DPR,0,0);for(let i=0;i<N;i++)if(RR[i]){const st=window.__sticker&&window.__sticker(ims[i]);if(st){const k=116/96,[x,y,w2,h2]=RR[i];fg.drawImage(st,x+w2/2-w2*k/2,y+h2/2-h2*k/2,w2*k,h2*k)}else fg.drawImage(ims[i],RR[i][0],RR[i][1],RR[i][2],RR[i][3])}f.__P=P;f.__idx=idx;f.__base=c;f.__ims=ims;f.__R=RR;f.__dpr=DPR;
     return f}
   let MMQ=[],MMBUSY=false;
   let LSCR=0;document.addEventListener('scroll',()=>{LSCR=performance.now()},{capture:true,passive:true});document.addEventListener('touchmove',()=>{LSCR=performance.now()},{capture:true,passive:true});
@@ -6748,7 +6748,7 @@ body.cbmin #where,body.cbmin #gfil{display:none!important}
       r+=(27-r)*ink;gg+=(33-gg)*ink;bb+=(46-bb)*ink;
       a[i*4]=Math.round(r);a[i*4+1]=Math.round(gg);a[i*4+2]=Math.round(bb);a[i*4+3]=Math.round(Math.min(1,Math.max(A[i],pal,ink))*255)}
     g.putImageData(d,0,0);INKD.set(im,cv);return cv}
-  const STK=new WeakMap(),SP=10;
+  const STK=new WeakMap(),SP=10;window.__sticker=im=>sticker(im);
   function sticker(im){if(!im||!(im.naturalWidth||im.width))return null;let c=STK.get(im);if(c)return c;
     const S=96,T=S+SP*2,base=document.createElement('canvas');base.width=base.height=T;const b=base.getContext('2d');
     const sil=document.createElement('canvas');sil.width=sil.height=T;const s=sil.getContext('2d');
@@ -7557,7 +7557,7 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
     inn.append(tabs,chal,fav,log,gal);show();
     log.addEventListener('click',e=>{const c=e.target.closest('.m-logc');if(!c)return;e.stopImmediatePropagation();const r=(window.__LOGROWS||[])[+c.dataset.l];if(!r)return;
       // 1 Jan: tapping an icon opens that place's card right here, over Me
-      const q=PL[PIX.get(r.n)];if(!q)return;let bg=document.getElementById('logbg');if(!bg){bg=document.createElement('div');bg.id='logbg';document.body.appendChild(bg)}
+      if(r.x){window.__logOtherOpen&&window.__logOtherOpen(r);return}const q=PL[PIX.get(r.n)];if(!q)return;let bg=document.getElementById('logbg');if(!bg){bg=document.createElement('div');bg.id='logbg';document.body.appendChild(bg)}
       document.body.classList.add('logcard');try{card(q)}catch(_){}
       const C=document.getElementById('card');const done=()=>{document.body.classList.remove('logcard');bg.remove();mo.disconnect()};
       const mo=new MutationObserver(()=>{if(C.hidden||!C.classList.contains('on')&&C.className.includes('on')===false&&getComputedStyle(C).visibility==='hidden'||!document.body.classList.contains('pnl'))done()});mo.observe(C,{attributes:true,attributeFilter:['hidden','class']});const cx0=document.getElementById('cardx');if(cx0)cx0.addEventListener('click',()=>setTimeout(done,0),{once:true});
@@ -7573,15 +7573,16 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
     for(const n of C.all){const i=PIX.get(n);if(i==null)continue;const q=PL[i],z=SAVE[n]||{};
       let t=0,how='Been';if(z.s==='done'){t=z.t||0;how=window.HUNT&&HUNT.has(n)?'Found':(isLm(i)?'Visited':'Been')}else if(T[n]){t=T[n];how='Walked past'}else if(z.fav){t=z.t||0;how='Loved'}else{how='Walked past'}
       rows.push({n,q,t,how})}
+    try{if(window.__logOther)rows.push(...window.__logOther())}catch(e){}
     if(!rows.length)return '<p class="m-empty">Places you tick off, walk past or find will appear here, newest first.</p>';
     rows.sort((a,b)=>b.t-a.t||a.n.localeCompare(b.n));
     const now=new Date(),day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),t0=day(now);
     const when=t=>{if(!t)return '';const d=new Date(t),dd=day(d);if(dd===t0)return 'Today';if(dd===t0-864e5)return 'Yesterday';return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
     const month=t=>t?new Date(t).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'Earlier';
-    window.__LOGROWS=rows.map((r,k)=>({n:r.n,how:r.how,area:r.q[3]||'',when:r.t?new Date(r.t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'}):'',k:rows.length-k,src:PIC[r.q[5]]||''}));
+    window.__LOGROWS=rows.map((r,k)=>({n:r.n,how:r.how,area:r.x?r.x.area:(r.q[3]||''),when:r.t?new Date(r.t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'}):'',k:rows.length-k,src:r.x?r.x.src:(PIC[r.q[5]]||''),x:r.x||null}));
     let h=`<p class="m-logn">${rows.length} place${rows.length===1?'':'s'} picked up</p>`,last=null,open=false;
     rows.forEach((r,k)=>{const m=month(r.t);if(m!==last){if(open)h+='</div>';h+=`<h3 class="m-logm">${esc(m)}</h3><div class="m-logg">`;open=true;last=m}
-      h+=`<button type="button" class="m-logc" data-l="${k}" aria-label="${esc(r.n)}"><img alt="" src="${PIC[r.q[5]]||''}"></button>`});
+      h+=`<button type="button" class="m-logc" data-l="${k}" aria-label="${esc(r.n)}"><img alt="" src="${r.x?r.x.src:(PIC[r.q[5]]||'')}">${r.x?'<i class="m-logcity">'+esc(r.x.cityShort)+'</i>':''}</button>`});
     if(open)h+='</div>';
     return h}
   {const st=document.createElement('style');st.textContent=`
@@ -8156,7 +8157,7 @@ body.logcard #card{z-index:12!important}
 #pnl .m-logg{grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:4px 2px!important;width:100%;box-sizing:border-box}
 #pnl .m-logc{background:none!important;box-shadow:none!important;border-radius:0!important;padding:2px!important;min-width:0}
 #pnl .m-logc img{width:100%;height:100%;object-fit:contain}
-#pnl .m-acct{display:none!important}
+#pnl .m-acct{display:none!important} #pnl .m-mini{display:none!important}
 button[role=radio][data-k] .mt small{display:none!important}
-</style><script src="globe.js"></script><script src="plus.js"></script><script src="again.js"></script></body>
+</style><script src="globe.js"></script><script src="plus.js"></script><script src="again.js"></script><script src="logall.js"></script></body>
 </html>
