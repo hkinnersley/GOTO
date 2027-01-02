@@ -6796,7 +6796,9 @@ body.cbmin #where,body.cbmin #gfil{display:none!important}
       if(t<.7){const r=sz*(.5+t*.9),a=1-t/.7;cx.save();cx.fillStyle=`rgba(200,16,46,${a*.8})`;for(let q=0;q<8;q++){const an=q/8*Math.PI*2+.3;cx.beginPath();cx.arc(x+Math.cos(an)*r,cy+Math.sin(an)*r,2.2,0,7);cx.fill()}cx.restore()}}
     requestAnimationFrame(()=>req())};
   // the finished look: plain colour, or with a watercolour stain on the paper behind it
-  function done(it,im,n){return _dC(it,im)}
+  function done(it,im,n){const z=SAVE[n];if((z&&z.fav)||DEMOFAV.has(n)){const st=goldStk(im);if(st){const k=(96+SP*2)/96,sz=it.sz;return _dC(Object.assign({},it,{sz:sz*k,p:[it.p[0],it.p[1]-.12*sz*(1-k),it.p[2]]}),st)}}return _dC(it,im)}
+  // favourites wear a gold rim (2 Jan 2027)
+  const GSTK=new WeakMap();function goldStk(im){if(!im||!(im.naturalWidth||im.width))return null;let c=GSTK.get(im);if(c)return c;const S=96,T=S+SP*2;const sil=document.createElement('canvas');sil.width=sil.height=T;const s=sil.getContext('2d');try{s.drawImage(im,SP,SP,S,S)}catch(e){return null}s.globalCompositeOperation='source-in';s.fillStyle='#f1b51c';s.fillRect(0,0,T,T);const out=document.createElement('canvas');out.width=out.height=T;const o=out.getContext('2d');o.shadowColor='rgba(150,100,0,.35)';o.shadowBlur=5;o.shadowOffsetY=1.5;const R=4.2;for(let a=0;a<16;a++){const an=a/16*Math.PI*2;o.drawImage(sil,Math.cos(an)*R,Math.sin(an)*R)}o.shadowColor='transparent';for(let a=0;a<8;a++){const an=a/8*Math.PI*2;o.drawImage(sil,Math.cos(an)*R*.5,Math.sin(an)*R*.5)}o.drawImage(im,SP,SP,S,S);GSTK.set(im,out);return out}
   const seedOf=n=>{let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;return h};
   function blob(x,y,r,sd,ph){cx.beginPath();const a1=(sd%7)+2,a2=(sd%5)+3,o1=(sd%100)/16,o2=(sd%37)/6;
     for(let k=0;k<=40;k++){const an=k/40*Math.PI*2,rr=r*(1+.09*Math.sin(an*a1+o1+ph*.6)+.06*Math.sin(an*a2+o2-ph*.4));const px=x+Math.cos(an)*rr,py=y+Math.sin(an)*rr*.92;k?cx.lineTo(px,py):cx.moveTo(px,py)}cx.closePath()}
@@ -7583,10 +7585,11 @@ body.prem #pnl .m-hd h1,body #pnl .m-hd h1{font:400 30px/1.05 "Goto Serif","EB G
     window.__LOGROWS=rows.map((r,k)=>({n:r.n,how:r.how,area:r.x?r.x.area:(r.q[3]||''),when:r.t?new Date(r.t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'}):'',k:rows.length-k,src:r.x?r.x.src:(PIC[r.q[5]]||''),x:r.x||null}));
     let h=`<p class="m-logn">${rows.length} place${rows.length===1?'':'s'} picked up</p>`,last=null,open=false;
     rows.forEach((r,k)=>{const m=month(r.t);if(m!==last){if(open)h+='</div>';h+=`<h3 class="m-logm">${esc(m)}</h3><div class="m-logg">`;open=true;last=m}
-      h+=`<button type="button" class="m-logc" data-l="${k}" aria-label="${esc(r.n)}"><img alt="" src="${r.x?r.x.src:(PIC[r.q[5]]||'')}">${r.x?'<i class="m-logcity">'+esc(r.x.cityShort)+'</i>':''}</button>`});
+      h+=`<button type="button" class="m-logc${!r.x&&SAVE[r.n]&&SAVE[r.n].fav?' fav':''}" data-l="${k}" aria-label="${esc(r.n)}"><img alt="" src="${r.x?r.x.src:(PIC[r.q[5]]||'')}">${r.x?'<i class="m-logcity">'+esc(r.x.cityShort)+'</i>':''}</button>`});
     if(open)h+='</div>';
     return h}
   {const st=document.createElement('style');st.textContent=`
+    #pnl .m-logc.fav img{filter:drop-shadow(0 1.5px 0 #f1b51c) drop-shadow(0 -1.5px 0 #f1b51c) drop-shadow(1.5px 0 0 #f1b51c) drop-shadow(-1.5px 0 0 #f1b51c) drop-shadow(0 1px 3px rgba(180,120,0,.35))}
     #pnl .m-logn{margin:14px 2px 4px;color:#6b7280;font:500 14px/1.3 Inter,system-ui,sans-serif}
     #pnl .m-logm{margin:16px 2px 6px;font:400 17px/1.2 'Permanent Marker',cursive;color:#1b2535}
     #pnl .m-logg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}

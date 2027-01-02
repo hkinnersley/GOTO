@@ -108,7 +108,7 @@ function open(key,opts){const P=person(key);if(!P)return false;CUR=P;if(!opts||!
     const month=t=>t?new Date(t).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'Earlier';
     let h=`<p class="m-logn">${rows.length} place${rows.length===1?'':'s'} picked up${W.out?` in ${esc(CITYNAME)} · ${W.out} elsewhere`:''}</p>`,last=null,opn=false;
     rows.forEach((r,k)=>{const m=month(r.t);if(m!==last){if(opn)h+='</div>';h+=`<h3 class="m-logm">${esc(m)}</h3><div class="m-logg">`;opn=true;last=m}
-      h+=`<button type="button" class="m-logc pf-logc" data-i="${r.i}" aria-label="${esc(PL[r.i][2])}"><img alt="" loading="lazy" src="${PIC[PL[r.i][5]]||''}">${P.fav.has(r.i)?'<i class="pf-h">♥</i>':''}</button>`});
+      h+=`<button type="button" class="m-logc pf-logc${P.fav.has(r.i)?' fav':''}" data-i="${r.i}" aria-label="${esc(PL[r.i][2])}"><img alt="" loading="lazy" src="${PIC[PL[r.i][5]]||''}"></button>`});
     if(opn)h+='</div>';p.innerHTML=h;
     p.onclick=e=>{const c=e.target.closest('.pf-logc');if(!c)return;tk(4);cardOver(PL[+c.dataset.i])}}
   function galPane(p){if(!P.photos.length){p.innerHTML=`<div class="m-empty">${esc(P.short)} hasn’t added any photos yet.</div>`;return}
@@ -160,6 +160,7 @@ const st=document.createElement('style');st.id='prof-own-css';st.textContent=`
 #prof .strip .pf-more{font:600 17px 'Instrument Sans',Inter,system-ui,sans-serif;font-style:normal;color:#6b7280;margin-left:4px;align-self:center}
 #prof .pf-logc .pf-h{position:absolute;top:-2px;right:-1px;font-style:normal;font-size:10px;color:#e0244a;text-shadow:0 0 2px #fff,0 0 2px #fff}
 #prof .pf-logc{position:relative}
+#prof .m-logc.fav img{filter:drop-shadow(0 1.5px 0 #f1b51c) drop-shadow(0 -1.5px 0 #f1b51c) drop-shadow(1.5px 0 0 #f1b51c) drop-shadow(-1.5px 0 0 #f1b51c) drop-shadow(0 1px 3px rgba(180,120,0,.35))!important}
 #prof .pf-fol:empty{display:none}
 body.profon #minebar,body.profon #tod,body.profon #ask{display:none!important}
 `;document.head.appendChild(st);
