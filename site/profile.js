@@ -54,56 +54,65 @@ function world(P){const cs=Object.assign({},(P.reg&&P.reg.cities)||{}),oth=(P.re
   return {out,counts,extra}}
 
 // ---------- the page ----------
-let CUR=null,TAB='fav',MV='all',BACKTO=null;
-const ring=(p,col,mid)=>{const r=26,c=2*Math.PI*r;return `<div class="pf-ring"><svg viewBox="0 0 62 62" aria-hidden="true"><circle class="tr" cx="31" cy="31" r="${r}"/><circle class="fl" cx="31" cy="31" r="${r}" stroke="${col}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${c.toFixed(2)}" data-to="${(c*(1-p/100)).toFixed(2)}"/></svg><b>${mid!=null?mid:p+'<small>%</small>'}</b></div>`};
+let CUR=null,TAB='chal',MV='all',BACKTO=null;
+const ring=(p,col,mid)=>{const r=26,c=2*Math.PI*r;return `<div class="m-ring"><svg viewBox="0 0 62 62" aria-hidden="true"><circle class="tr" cx="31" cy="31" r="${r}"/><circle class="fl" cx="31" cy="31" r="${r}" stroke="${col}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${c.toFixed(2)}" data-to="${(c*(1-p/100)).toFixed(2)}"/></svg><b>${mid!=null?mid:p+'<small>%</small>'}</b></div>`};
 const pct=(a,b)=>!b||!a?0:Math.max(1,Math.min(100,Math.round(a/b*100)));
-function open(key,opts){const P=person(key);if(!P)return false;CUR=P;if(!opts||!opts.keepTab){TAB='fav';MV='all'}
+function open(key,opts){const P=person(key);if(!P)return false;CUR=P;if(!opts||!opts.keepTab){TAB='chal';MV='all'}
   let O=document.getElementById('prof');if(O)O.remove();O=document.createElement('div');O.id='prof';O.setAttribute('role','dialog');O.setAttribute('aria-label',P.short+'’s profile');
   const H=totals(),Hn=HUNT_();let lm=0,hd=0,pl=0;for(const i of P.idx){const n=PL[i][2];if(Hn.has(n))hd++;else if(isLm(i))lm++;else pl++}
   let li=0;for(let k=0;k<LEVELS.length;k++)if(pl>=LEVELS[k][0])li=k;const cur=LEVELS[li],nx=LEVELS[li+1];const lf=nx?Math.max(pl?4:0,Math.round((pl-cur[0])/(nx[0]-cur[0])*100)):100;
   const W=world(P);
-  const tile=(inner,l,s,cls)=>`<div class="pf-rc${cls?' '+cls:''}">${inner}<div class="pf-rl">${l}</div><div class="pf-rs">${s}</div></div>`;
+  const tile=(inner,l,s)=>`<div class="m-rc">${inner}<div class="m-rl">${l}</div><div class="m-rs">${s}</div></div>`;
   const av=P.pic?`<img alt="" src="${P.pic}">`:esc(P.short.slice(0,1).toUpperCase());
-  O.innerHTML=`<div class="pf-in">
-    <div class="pf-hd"><button type="button" class="pf-back" aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="pf-av" style="background:${P.pic?'#e9e5dc':esc(P.col)}">${av}</div>
-      <div class="pf-tt"><h1>${esc(P.short)}’s ${esc(CITYNAME)}</h1><small>${esc(P.sub)}</small></div><span class="pf-fol"></span></div>
-    ${P.pct!=null?`<div class="pf-match" role="button" tabindex="0"><i style="--p:${P.pct}"></i><b>${P.pct}%</b> taste match</div>`:''}
-    <div class="pf-prog">
+  const city=`<button class="m-city pf-cityb" type="button" aria-label="${esc(P.short)}’s world"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#1b2535" stroke-width="1.8" stroke-linecap="round" style="vertical-align:-3px;margin-right:6px"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"></path></svg>${esc(CITYNAME)}</button>`;
+  O.className='wood';
+  O.innerHTML=`<div class="in pf-in">
+    <div class="m-hd"><button type="button" class="pf-back" aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="m-av"${P.pic?' style="background:#e9e5dc;overflow:hidden;padding:0"':` style="background:${esc(P.col)}"`}>${av}</div><h1 style="margin:0">${esc(P.short)}’s ${esc(CITYNAME)}</h1>${city}</div>
+    <div class="m-prog m-has-world">
       ${tile(ring(pct(lm,H.lm),'#c8102e'),'Landmarks',`${lm} of ${H.lm}`)}
       ${tile(ring(pct(hd,H.hd),'#2f8a4e'),'Hidden',`${hd} of ${H.hd}`)}
       ${tile(ring(lf,'#1b2535',String(pl)),'Places',cur[1])}
-      ${tile(`<div class="pf-glob">${window.gotoMiniGlobe?gotoMiniGlobe():''}<b>${W.out}</b></div>`,'World','elsewhere','pf-world')}
+      <div class="m-rc m-world pf-world" role="button" aria-label="${esc(P.short)}’s world: ${W.out} places outside ${esc(CITYNAME)}"><div class="m-glob">${window.gotoMiniGlobe?gotoMiniGlobe():''}<b>${W.out}</b></div><div class="m-rl">World</div><div class="m-rs">elsewhere</div></div>
     </div>
-    <div class="pf-tabs" role="tablist"><button type="button" role="tab" data-t="fav">Map</button><button type="button" role="tab" data-t="log">Log</button><button type="button" role="tab" data-t="gal">Gallery</button></div>
-    <div class="pf-pane" data-p="fav"></div><div class="pf-pane" data-p="log"></div><div class="pf-pane" data-p="gal"></div></div>`;
+    ${nx?`<div class="m-nx">${nx[0]-pl} more place${nx[0]-pl===1?'':'s'} to become ${/^[AEIOU]/.test(nx[1])?'an':'a'} <b>${esc(nx[1])}</b></div>`:''}
+    ${P.pct!=null?`<div class="m-nx pf-match"><b>${P.pct}%</b> taste match with you</div>`:''}
+    <div class="frseg cseg metabs" role="tablist" aria-label="${esc(P.short)}’s ${esc(CITYNAME)}"><button type="button" role="tab" data-t="chal">Challenges</button><button type="button" role="tab" data-t="fav">Map</button><button type="button" role="tab" data-t="log">Log</button><button type="button" role="tab" data-t="gal">Gallery</button></div>
+    <div class="mepane pf-pane" data-p="chal"></div><div class="mepane pf-pane" data-p="log"></div><div class="mepane pf-pane" data-p="gal"></div>
+    <span class="pf-fol"></span></div>`;
+  cloneStyles();
   document.body.appendChild(O);document.body.classList.add('profon');
   // follow (creators)
-  if(P.kind==='cr'&&window.crFollowBtn){try{const fb=crFollowBtn(P.C.lists[0],()=>{});if(fb)O.querySelector('.pf-fol').appendChild(fb)}catch(e){}}
-  const mt=O.querySelector('.pf-match');if(mt)mt.onclick=()=>{try{const ms=document.querySelector('.mstat');if(window.crMatchSheet)crMatchSheet(P.key)}catch(e){}};
-  O.querySelector('.pf-back').onclick=()=>{tk(4);close()};
-  O.querySelector('.pf-world').onclick=()=>{tk(6);window.gotoGlobe&&gotoGlobe({who:P.short,counts:W.counts,extra:W.extra})};
-  const tabs=O.querySelector('.pf-tabs');tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;tk(4);show()};
+  if(P.kind==='cr'&&window.crFollowBtn){try{const fb=crFollowBtn(P.C.lists[0],()=>{});if(fb){const c=O.querySelector('.pf-cityb');c.replaceWith(fb)}}catch(e){}}
+    O.querySelector('.pf-back').onclick=()=>{tk(4);close()};
+  const gw=()=>{tk(6);window.gotoGlobe&&gotoGlobe({who:P.short,counts:W.counts,extra:W.extra})};{const cb=O.querySelector('.pf-cityb');if(cb)cb.onclick=gw}O.querySelector('.pf-world').onclick=()=>{tk(6);window.gotoGlobe&&gotoGlobe({who:P.short,counts:W.counts,extra:W.extra})};
+  const tabs=O.querySelector('.metabs');tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;tk(4);if(b.dataset.t==='fav'){BACKTO={k:P.key};close(true);P.openMap('all');return}TAB=b.dataset.t;show()};
   function show(){for(const b of tabs.children)b.setAttribute('aria-selected',String(b.dataset.t===TAB));for(const p of O.querySelectorAll('.pf-pane')){p.hidden=p.dataset.p!==TAB;if(!p.hidden&&!p.dataset.done){p.dataset.done=1;fill(p)}}}
-  function fill(p){if(p.dataset.p==='fav')mapPane(p);else if(p.dataset.p==='log')logPane(p);else galPane(p)}
+  function fill(p){if(p.dataset.p==='chal')chalPane(p);else if(p.dataset.p==='fav')mapPane(p);else if(p.dataset.p==='log')logPane(p);else galPane(p)}
   function mapPane(p){const nf=P.fav.size;const L=MV==='fav'?[...P.fav]:P.idx;
     p.innerHTML=`<div class="pf-seg"><button type="button" data-m="all" aria-selected="${MV==='all'}">${esc(P.short)}’s places · ${P.idx.length}</button>${nf?`<button type="button" data-m="fav" aria-selected="${MV==='fav'}">♥ Favourites · ${nf}</button>`:''}</div>`
-      +(L.length?`<div class="pf-map" role="button" aria-label="Open on the map"><span class="pf-cap">${MV==='fav'?'♥ '+L.length+' favourite'+(L.length>1?'s':''):L.length+' place'+(L.length>1?'s':'')} · open on the map</span></div>`:`<div class="pf-empty">Nothing here yet.</div>`);
+      +(L.length?`<div class="pf-map" role="button" aria-label="Open on the map"><span class="pf-cap">${MV==='fav'?'♥ '+L.length+' favourite'+(L.length>1?'s':''):L.length+' place'+(L.length>1?'s':'')} · open on the map</span></div>`:`<div class="m-empty">Nothing here yet.</div>`);
     p.querySelector('.pf-seg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===MV)return;MV=b.dataset.m;tk(4);mapPane(p)};
     const box=p.querySelector('.pf-map');if(!box)return;box.onclick=()=>{tk(6);BACKTO={k:P.key};close(true);P.openMap(MV==='fav'?'fav':'all')};
     requestAnimationFrame(async()=>{const w=Math.round(box.clientWidth)||340,h=Math.round(box.clientHeight)||250;const k=P.key+'|'+MV+'|'+w;let c=MAPC.get(k);
       if(!c&&window.mmCompose){try{c=await mmCompose(L.slice(0,260),w,h);if(c)MAPC.set(k,c)}catch(e){}}
       if(c&&box.isConnected){const v=document.createElement('canvas');v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0);box.insertBefore(v,box.firstChild);box.classList.add('on')}})}
+  function chalPane(p){const S=new Set(P.idx);let L=[];try{L=(window.CHL||CHL).filter(c=>c.idx&&c.idx.length)}catch(e){}
+    const rows=L.map(c=>{const d=c.idx.filter(i=>S.has(i));return {c,d:d.length,n:c.idx.length,ord:[...d,...c.idx.filter(i=>!S.has(i))]}}).filter(r=>r.d).sort((a,b)=>b.d/b.n-a.d/a.n||b.d-a.d);
+    if(!rows.length){p.innerHTML=`<div class="m-empty">${esc(P.short)} hasn’t started any challenges yet.</div>`;return}
+    const fin=rows.filter(r=>r.d===r.n).length;
+    p.innerHTML=(fin?`<p class="m-logn">${fin} challenge${fin>1?'s':''} finished · ${rows.length} started</p>`:`<p class="m-logn">${rows.length} challenge${rows.length>1?'s':''} started</p>`)+rows.map(r=>{const show=r.ord.slice(0,7),more=r.n-show.length;
+      return `<button type="button" class="cc pf-cc${r.d===r.n?' fin':''}" aria-label="${esc(r.c.n)}, ${r.d} of ${r.n} done"><div class="hd"><b>${esc(r.c.n)}</b><span>${r.d} / ${r.n}</span></div><p>${esc(r.c.b||'')}</p><div class="bar"><i style="width:${r.d/r.n*100}%"></i></div><div class="strip">${show.map(i=>`<img alt="" loading="lazy"${S.has(i)?'':' class="pf-g"'} src="${PIC[PL[i][5]]||''}">`).join('')}${more>0?`<em class="pf-more">+${more}</em>`:''}</div></button>`}).join('')}
   function logPane(p){const rows=P.idx.map(i=>({i,t:P.when.get(i)||0})).sort((a,b)=>b.t-a.t);
-    if(!rows.length){p.innerHTML='<div class="pf-empty">No places yet.</div>';return}
+    if(!rows.length){p.innerHTML='<div class="m-empty">No places yet.</div>';return}
     const month=t=>t?new Date(t).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'Earlier';
-    let h=`<p class="pf-logn">${rows.length} place${rows.length===1?'':'s'} picked up${W.out?` in ${esc(CITYNAME)} · ${W.out} elsewhere`:''}</p>`,last=null,opn=false;
-    rows.forEach((r,k)=>{const m=month(r.t);if(m!==last){if(opn)h+='</div>';h+=`<h3 class="pf-logm">${esc(m)}</h3><div class="pf-logg">`;opn=true;last=m}
-      h+=`<button type="button" class="pf-logc" data-i="${r.i}" aria-label="${esc(PL[r.i][2])}"><img alt="" loading="lazy" src="${PIC[PL[r.i][5]]||''}">${P.fav.has(r.i)?'<i class="pf-h">♥</i>':''}</button>`});
+    let h=`<p class="m-logn">${rows.length} place${rows.length===1?'':'s'} picked up${W.out?` in ${esc(CITYNAME)} · ${W.out} elsewhere`:''}</p>`,last=null,opn=false;
+    rows.forEach((r,k)=>{const m=month(r.t);if(m!==last){if(opn)h+='</div>';h+=`<h3 class="m-logm">${esc(m)}</h3><div class="m-logg">`;opn=true;last=m}
+      h+=`<button type="button" class="m-logc pf-logc" data-i="${r.i}" aria-label="${esc(PL[r.i][2])}"><img alt="" loading="lazy" src="${PIC[PL[r.i][5]]||''}">${P.fav.has(r.i)?'<i class="pf-h">♥</i>':''}</button>`});
     if(opn)h+='</div>';p.innerHTML=h;
     p.onclick=e=>{const c=e.target.closest('.pf-logc');if(!c)return;tk(4);cardOver(PL[+c.dataset.i])}}
-  function galPane(p){if(!P.photos.length){p.innerHTML=`<div class="pf-empty">${esc(P.short)} hasn’t added any photos yet.</div>`;return}
-    p.innerHTML=`<div class="pf-gal">${P.photos.map(([i,src])=>`<button type="button" data-i="${i}" aria-label="${esc(PL[i]?PL[i][2]:'')}"><img alt="" src="${/^(data:|https:)/.test(src)?src:(PIC[src]||'')}"></button>`).join('')}</div>`;
+  function galPane(p){if(!P.photos.length){p.innerHTML=`<div class="m-empty">${esc(P.short)} hasn’t added any photos yet.</div>`;return}
+    p.innerHTML=`<div class="m-gal">${P.photos.map(([i,src])=>`<button type="button" data-i="${i}" aria-label="${esc(PL[i]?PL[i][2]:'')}"><img alt="" src="${/^(data:|https:)/.test(src)?src:(PIC[src]||'')}"></button>`).join('')}</div>`;
     p.onclick=e=>{const c=e.target.closest('button[data-i]');if(!c)return;tk(4);cardOver(PL[+c.dataset.i])}}
   show();
   requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{for(const e of O.querySelectorAll('.fl'))e.style.strokeDashoffset=e.dataset.to},120)));
@@ -117,6 +126,14 @@ function cardOver(q){if(!q)return;let bg=document.getElementById('logbg');if(!bg
   bg.onclick=()=>{try{const x=document.getElementById('cardx');if(x)x.click();else C.hidden=true}catch(e){C.hidden=true}done()}}
 function close(keepBack){const O=document.getElementById('prof');if(O)O.remove();document.body.classList.remove('profon');if(!keepBack)BACKTO=null}
 window.openProfileOf=open;
+// copy every Me-tab style (written for #pnl) onto the profile, so the two always match
+let CLONED=false;function cloneStyles(){if(CLONED)return;CLONED=true;const out=[];
+  const want=/#pnl\b[^,{]*\.(m-hd|m-av|m-city|m-prog|m-has-world|m-rc|m-ring|m-rl|m-rs|m-nx|m-glob|m-world|metabs|cseg|frseg|mepane|m-logn|m-logm|m-logg|m-logc|m-empty|m-gal|cc|hd|bar|strip|in)\b|#pnl\.wood\b|#pnl\s*>\s*\.in\b/;
+  const walk=(rules,wrap)=>{for(const r of rules){try{if(r.cssRules&&r.media){walk(r.cssRules,'@media '+r.media.mediaText);continue}
+    if(!r.selectorText||!r.selectorText.includes('#pnl'))continue;const parts=r.selectorText.split(',').filter(x=>x.includes('#pnl')&&want.test(x));if(!parts.length)continue;
+    const css=parts.map(x=>x.replace(/#pnl\b/g,'#prof')).join(',')+'{'+r.style.cssText+'}';out.push(wrap?wrap+'{'+css+'}':css)}catch(e){}}};
+  for(const sh of document.styleSheets){try{walk(sh.cssRules,null)}catch(e){}}
+  const st=document.createElement('style');st.id='prof-me-css';document.head.insertBefore(st,document.getElementById('prof-own-css'));for(const r of out){try{st.sheet.insertRule(r,st.sheet.cssRules.length)}catch(e){}}}
 
 // every way into a friend or creator now lands on the profile
 window.enterFriend=function(f,view){if(view&&view!=='all'&&view!=='__prof')return origEF(f,view);return open('fr:'+f)||origEF(f,view)};
@@ -127,53 +144,23 @@ setInterval(()=>{if(!BACKTO)return;let m=null;try{m=MODE}catch(e){}if(m){BACKTO.
 // the bottom tabs leave the profile
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tabs button')&&document.getElementById('prof'))close()},true);
 
-const st=document.createElement('style');st.textContent=`
-#prof{position:fixed;inset:0;z-index:8;background:#f6f2ea;overflow-y:auto;-webkit-overflow-scrolling:touch}
-#prof .pf-in{padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 130px;max-width:640px;margin:0 auto}
-#prof .pf-hd{display:flex;align-items:center;gap:10px}
-#prof .pf-back{border:0;background:none;color:#1b2535;padding:6px 2px 6px 0;margin-left:-4px;display:grid;place-items:center;cursor:pointer}
-#prof .pf-av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;color:#fff;font:600 17px/1 Inter,system-ui,sans-serif}
-#prof .pf-av img{width:100%;height:100%;object-fit:cover}
-#prof .pf-tt{min-width:0;flex:1}
-#prof .pf-tt h1{margin:0!important;font:400 28px/1.05 'Permanent Marker',sans-serif!important;text-transform:none!important;color:#1b2535;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
-#prof .pf-tt small{display:block;margin-top:3px;font:500 13px/1.25 Inter,system-ui,sans-serif;color:#7a8190;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#prof .pf-fol:empty{display:none}#prof .pf-fol{flex:none}
-#prof .pf-match{display:inline-flex;align-items:center;gap:7px;margin:12px 0 0;font:500 13.5px Inter,system-ui,sans-serif;color:#4b5563}
-#prof .pf-match b{color:#1b8a4a;font-weight:700}
-#prof .pf-match i{width:18px;height:18px;border-radius:50%;background:conic-gradient(#1b8a4a calc(var(--p)*1%),#e3ded3 0)}
-#prof .pf-prog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:16px}
-#prof .pf-rc{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 2px 12px;border-radius:18px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.05),0 6px 18px rgba(60,45,20,.06)}
-#prof .pf-ring{position:relative;width:62px;height:62px;margin:0 0 9px}
-#prof .pf-ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
-#prof .pf-ring .tr{fill:none;stroke:#efe9de;stroke-width:6}
-#prof .pf-ring .fl{fill:none;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
-#prof .pf-ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 22px/1 'Permanent Marker',sans-serif;letter-spacing:.5px;color:#1b2535}
-#prof .pf-ring b small{font-size:13px;margin-left:1px}
-#prof .pf-rl{font:600 12.5px/1.2 Inter,system-ui,sans-serif;color:#1b2535}
-#prof .pf-rs{font:500 12px/1.3 Inter,system-ui,sans-serif;color:#7a8190;margin-top:2px}
+const st=document.createElement('style');st.id='prof-own-css';st.textContent=`
+#prof{position:fixed;inset:0;z-index:8;background:#faf9f6;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0!important}
+#prof .pf-in{padding:calc(env(safe-area-inset-top,0px) + 16px) 16px 130px;max-width:640px;margin:0 auto;box-sizing:border-box}
+#prof .m-hd{display:flex;align-items:center;gap:12px}
+#prof .m-hd h1{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prof .pf-back{border:0;background:none;color:#1b2535;padding:6px 0;margin:0 -6px 0 -6px;display:grid;place-items:center;cursor:pointer;flex:none}
+#prof .m-av{flex:none}#prof .m-av img{width:100%;height:100%;object-fit:cover;display:block}
+#prof .m-city,#prof .m-hd .crfol,#prof .m-hd button:last-child{flex:none}
+#prof .pf-match b{color:#1b8a4a}
+#prof .cc .hd b,#prof .cc .hd span,#prof .cc p,#prof .strip .pf-more{-webkit-text-fill-color:currentColor!important}
+#prof .pf-pane[hidden]{display:none!important}
 #prof .pf-world{cursor:pointer}
-#prof .pf-glob{position:relative;width:62px;height:62px;margin:0 0 9px}#prof .pf-glob svg{width:62px;height:62px;display:block}
-#prof .pf-glob b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 24px/1 'Permanent Marker',cursive;color:#d8283b;text-shadow:0 0 3px #fbf8f1,0 0 3px #fbf8f1,0 0 4px #fbf8f1,0 0 5px #fbf8f1}
-#prof .pf-tabs{display:flex;gap:4px;padding:4px;border-radius:16px;background:#efeae0;margin:18px 0 14px}
-#prof .pf-tabs button{flex:1;border:0;background:none;padding:10px 4px;border-radius:12px;font:600 14px Inter,system-ui,sans-serif;color:#6a7282;cursor:pointer}
-#prof .pf-tabs button[aria-selected=true]{background:#fff;color:#1b2535;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-#prof .pf-pane[hidden]{display:none}
-#prof .pf-seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#efeae0;margin-bottom:10px}
-#prof .pf-seg button{flex:1;border:0;background:none;padding:8px;border-radius:10px;font:600 12.5px Inter,system-ui,sans-serif;color:#6a7282;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#prof .pf-seg button[aria-selected=true]{background:#fff;color:#1b2535;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-#prof .pf-map{position:relative;width:100%;aspect-ratio:1.2;border-radius:18px;overflow:hidden;background:#eef0f1;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-#prof .pf-map canvas{position:static!important;inset:auto!important;width:100%!important;height:100%!important;display:block;transform:none!important;z-index:auto!important}
-#prof .pf-cap{position:absolute;left:10px;bottom:10px;background:rgba(255,253,249,.95);border-radius:12px;padding:6px 10px;font:600 12.5px Inter,system-ui,sans-serif;color:#1b2535;z-index:1}
-#prof .pf-empty{padding:16px;border-radius:16px;background:#efeae0;color:#6a7282;font:500 13.5px/1.4 Inter,system-ui,sans-serif}
-#prof .pf-logn{margin:4px 2px 4px;color:#6b7280;font:500 14px/1.3 Inter,system-ui,sans-serif}
-#prof .pf-logm{margin:16px 2px 6px;font:400 17px/1.2 'Permanent Marker',cursive;color:#1b2535}
-#prof .pf-logg{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px 2px}
-#prof .pf-logc{position:relative;aspect-ratio:1;border:0;background:none;padding:2px;cursor:pointer;min-width:0}
-#prof .pf-logc img{width:100%;height:100%;object-fit:contain;display:block}
+#prof .strip img.pf-g{filter:grayscale(1);opacity:.42}
+#prof .strip .pf-more{font:600 17px 'Instrument Sans',Inter,system-ui,sans-serif;font-style:normal;color:#6b7280;margin-left:4px;align-self:center}
 #prof .pf-logc .pf-h{position:absolute;top:-2px;right:-1px;font-style:normal;font-size:10px;color:#e0244a;text-shadow:0 0 2px #fff,0 0 2px #fff}
-#prof .pf-gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#prof .pf-gal button{aspect-ratio:1;border:0;padding:0;border-radius:12px;overflow:hidden;background:#fff;cursor:pointer}
-#prof .pf-gal img{width:100%;height:100%;object-fit:cover;display:block}
+#prof .pf-logc{position:relative}
+#prof .pf-fol:empty{display:none}
 body.profon #minebar,body.profon #tod,body.profon #ask{display:none!important}
 `;document.head.appendChild(st);
 })();
