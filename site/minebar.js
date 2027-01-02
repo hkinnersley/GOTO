@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 let back=null;   // the view to return to when you go back to Me
 const bar=document.createElement('div');bar.id='minebar';bar.hidden=true;
 bar.innerHTML='<button type="button" class="mb-back" aria-label="Back to Me" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
- +'<button type="button" class="mb-fav" role="switch" aria-checked="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-7.6-10.3A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 7.6 2.5c0 5.7-7.6 10.3-7.6 10.3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Favourites</span><i></i></button>';
+ +'<button type="button" class="mb-fav" role="switch" aria-checked="false" aria-label="Favourites only"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-7.6-10.3A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 7.6 2.5c0 5.7-7.6 10.3-7.6 10.3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>';
 document.body.appendChild(bar);
 const bb=bar.querySelector('.mb-back'),fb=bar.querySelector('.mb-fav');
 const tk=p=>{try{tick(p)}catch(e){}};
@@ -31,11 +31,9 @@ const st=document.createElement('style');st.textContent=`
 #minebar button{pointer-events:auto;border:0;background:#fffdf9;color:#1b2535;box-shadow:0 2px 10px rgba(20,25,35,.16);cursor:pointer;-webkit-tap-highlight-color:transparent}
 #minebar .mb-back{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0}
 #minebar .mb-back[hidden]{display:none}
-#minebar .mb-fav{margin-left:auto;display:flex;align-items:center;gap:7px;height:40px;padding:0 8px 0 13px;border-radius:99px;font:600 14px/1 Inter,system-ui,sans-serif}
+#minebar .mb-fav{margin-left:auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0}
 #minebar .mb-fav svg{fill:none;color:#8a909c}
-#minebar .mb-fav i{width:34px;height:20px;border-radius:10px;background:#d9d6cf;position:relative;transition:background .2s}
-#minebar .mb-fav i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .2s}
-#minebar .mb-fav.on svg{color:#e0244a;fill:#e0244a}
+#minebar .mb-fav.on svg{color:#e0244a;fill:#e0244a}#minebar .mb-fav.on{animation:mbpop .3s}@keyframes mbpop{50%{transform:scale(1.15)}}
 #minebar .mb-fav.on i{background:#e0244a}#minebar .mb-fav.on i::after{transform:translateX(14px)}
 `;document.head.appendChild(st);
 })();

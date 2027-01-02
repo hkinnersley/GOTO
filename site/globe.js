@@ -9,8 +9,11 @@ const CITIES=[
  {id:'york',name:'York',lon:-1.08,lat:53.96,cc:'GB',ct:'Europe',href:'york/',icon:ICONS.york,key:'goto_mymap_v1_york'},
  {id:'cambridge',name:'Cambridge',lon:0.12,lat:52.2,cc:'GB',ct:'Europe',href:'cambridge/',icon:ICONS.cambridge,key:'goto_mymap_v1_cambridge'}];
 const SOON=[{lon:-1.26,lat:51.75,cc:'GB',ct:'Europe'},{lon:-74,lat:40.7,cc:'US',ct:'North America'},{lon:2.35,lat:48.86,cc:'FR',ct:'Europe'},{lon:12.5,lat:41.9,cc:'IT',ct:'Europe'}];
-const COUNTRY={GB:{name:'United Kingdom',lon:-2.6,lat:54.3,k:20,topo:'United Kingdom'}};
-const CONT={Europe:{lon:8,lat:50,k:4.4}};
+const COUNTRY={GB:{name:'United Kingdom',lon:-2.6,lat:54.3,k:20,topo:'United Kingdom'},
+ US:{name:'United States',lon:-97,lat:39,k:4.6,topo:'United States of America'},FR:{name:'France',lon:2.4,lat:46.6,k:13,topo:'France'},ES:{name:'Spain',lon:-3.6,lat:40.2,k:12,topo:'Spain'},
+ PT:{name:'Portugal',lon:-8.2,lat:39.6,k:20,topo:'Portugal'},IT:{name:'Italy',lon:12.5,lat:42.5,k:11,topo:'Italy'},DE:{name:'Germany',lon:10.4,lat:51.2,k:12,topo:'Germany'},
+ DK:{name:'Denmark',lon:10.5,lat:56,k:24,topo:'Denmark'},IE:{name:'Ireland',lon:-8,lat:53.4,k:24,topo:'Ireland'},MX:{name:'Mexico',lon:-102,lat:23.6,k:6,topo:'Mexico'},JP:{name:'Japan',lon:138,lat:37,k:8,topo:'Japan'}};
+const CONT={Europe:{lon:8,lat:50,k:4.4},'North America':{lon:-98,lat:38,k:2.9},Asia:{lon:112,lat:35,k:2.8}};
 
 // how many places you've picked up in each city (this city is counted live; others from their last visit or their saved list)
 const CK='goto_globe_counts';
@@ -39,16 +42,16 @@ const css=`#gglobe{position:fixed;inset:0;z-index:95;background:#f7f4ec;display:
 #pnl .m-globe svg{width:22px;height:22px}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
-function open(opts){opts=opts||{};let O=document.getElementById('gglobe');if(O)O.remove();O=document.createElement('div');O.id='gglobe';
+function open(opts){opts=opts||{};const EX=opts.extra||[];for(const e of EX)CITIES.push(e);let O=document.getElementById('gglobe');if(O)O.remove();O=document.createElement('div');O.id='gglobe';
   O.innerHTML=`<div class="gg-top"><button class="gg-b gg-back" type="button" aria-label="Zoom out" hidden>‹</button><div class="gg-t"><b>Your world</b><small></small></div><button class="gg-b gg-x" type="button" aria-label="Close">×</button></div>
   <svg xmlns="http://www.w3.org/2000/svg"><defs><filter id="gg-stk" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.8" result="d"/><feFlood flood-color="#fbf8f1"/><feComposite in2="d" operator="in" result="rim"/><feGaussianBlur in="d" stdDeviation="1" result="b"/><feOffset in="b" dy="1.2" result="o"/><feFlood flood-color="#1c2230" flood-opacity=".25"/><feComposite in2="o" operator="in" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="gg-stkg"><feColorMatrix in="SourceGraphic" type="saturate" values="0" result="g0"/><feComponentTransfer in="g0"><feFuncR type="linear" slope=".55" intercept=".38"/><feFuncG type="linear" slope=".55" intercept=".38"/><feFuncB type="linear" slope=".55" intercept=".4"/></feComponentTransfer></filter></defs><g class="gg-lab"></g><g class="gg-map"></g><g class="gg-lab2"></g><g class="gg-pins"></g></svg><div class="gg-hint"></div>`;
   document.body.appendChild(O);
   const svg=O.querySelector('svg'),LAB=O.querySelector('.gg-lab2'),G=O.querySelector('.gg-map'),PINS=O.querySelector('.gg-pins'),T=O.querySelector('.gg-t b'),S=O.querySelector('.gg-t small'),HINT=O.querySelector('.gg-hint'),BACK=O.querySelector('.gg-back');
-  let alive=true;if(opts.fromMap)O.classList.add('gg-in');const close=()=>{alive=false;O.remove();try{opts.onClose&&opts.onClose()}catch(e){}};O.querySelector('.gg-x').onclick=close;
+  let alive=true;if(opts.fromMap)O.classList.add('gg-in');const close=()=>{alive=false;O.remove();for(const e of EX){const i=CITIES.indexOf(e);if(i>=0)CITIES.splice(i,1)}try{opts.onClose&&opts.onClose()}catch(e){}};O.querySelector('.gg-x').onclick=close;
   S.textContent='Loading…';
   load().then(w=>{if(!alive)return;const d3=window.d3,tp=window.topojson;
     const lo={land:tp.feature(w,w.objects.land),cn:tp.feature(w,w.objects.countries),br:tp.mesh(w,w.objects.countries,(a,b)=>a!==b)};let geo=lo;
-    const C=counts();const tot=CITIES.reduce((a,c)=>a+(C[c.id]||0),0);const been=CITIES;const started=CITIES.filter(c=>C[c.id]>0);
+    const C=opts.counts||counts();const tot=CITIES.reduce((a,c)=>a+(C[c.id]||0),0);const been=CITIES;const started=CITIES.filter(c=>C[c.id]>0);
     const nC=new Set(started.map(c=>c.cc)).size,nT=new Set(started.map(c=>c.ct)).size;
     let Wd=0,Ht=0;const size=()=>{const r=svg.getBoundingClientRect();Wd=r.width;Ht=r.height};size();
     const base=()=>Math.min(Wd,Ht)*.40;
@@ -102,7 +105,7 @@ function open(opts){opts=opts||{};let O=document.getElementById('gglobe');if(O)O
       else if(V.lvl===1){for(const cc of [...new Set(been.filter(c=>c.ct===V.ct).map(c=>c.cc))]){const cs=been.filter(c=>c.cc===cc);const top=cs.slice().sort((a,b)=>C[b.id]-C[a.id])[0];const K=COUNTRY[cc]||{lon:top.lon,lat:top.lat};
           const p=proj([K.lon,K.lat]);PINS.appendChild(marker(p[0],p[1],top.icon,cs.reduce((a,c)=>a+C[c.id],0),sz,()=>go(2,V.ct,cc)))}}
       else{const S2=sz*.95,placed=[];for(const c of been.filter(c=>c.cc===V.cc).sort((a,b)=>C[b.id]-C[a.id])){let [x,y]=proj([c.lon,c.lat]);let tries=0;while(placed.some(q=>Math.abs(q[0]-x)<S2*.95&&Math.abs(q[1]-y)<S2*.95)&&tries<8){x+=S2*.55;y-=S2*.35;tries++}placed.push([x,y]);
-  PINS.appendChild(marker(x,y,c.icon,C[c.id],S2,()=>{if(c.id===HERE){close();return}location.href=ROOT+c.href}));if(!FAST)cityLabel(x,y,c.name,C[c.id]>0,S2)}}
+  PINS.appendChild(marker(x,y,c.icon,C[c.id],S2,()=>{if(c.ext)return;if(c.id===HERE){close();return}location.href=ROOT+c.href}));if(!FAST)cityLabel(x,y,c.name,C[c.id]>0,S2)}}
       if(!FAST)declutter();
     }
     // one frame at most per screen refresh; after movement stops, one detailed redraw
@@ -112,7 +115,7 @@ function open(opts){opts=opts||{};let O=document.getElementById('gglobe');if(O)O
       const sv=svg.getBoundingClientRect();for(const t of [...LAB.querySelectorAll('text')]){const r0=rc(t);if(!t.dataset.city&&(r0.x<sv.left+4||r0.x+r0.w>sv.right-4)){t.remove();continue}if(!B.some(b=>hit(r0,b)))continue;
         if(t.dataset.city){const s=B[0].w,x0=+t.getAttribute('x'),y0=+t.getAttribute('y')-s*.62;t.setAttribute('y',y0);t.setAttribute('text-anchor','start');t.setAttribute('x',x0+s*.58);
         if(rc(t).x+rc(t).w>Wd-6||B.some(b=>hit(rc(t),b))){t.setAttribute('text-anchor','end');t.setAttribute('x',x0-s*.58)}if(B.some(b=>hit(rc(t),b)))t.remove()}else t.remove()}}catch(e){}}
-    function label(){BACK.hidden=V.lvl===0;if(V.lvl===0){T.textContent='Your world';S.textContent=tot?`${tot} place${tot===1?'':'s'} · ${nT} continent${nT===1?'':'s'} · ${nC} countr${nC===1?'y':'ies'} · ${started.length} cit${started.length===1?'y':'ies'}`:'Colour in places and they’ll show up here';HINT.textContent='Drag to spin · pinch, or double-tap and slide, to zoom'}
+    function label(){BACK.hidden=V.lvl===0;if(V.lvl===0){T.textContent=opts.who?opts.who+'’s world':'Your world';S.textContent=tot?`${tot} place${tot===1?'':'s'} · ${nT} continent${nT===1?'':'s'} · ${nC} countr${nC===1?'y':'ies'} · ${started.length} cit${started.length===1?'y':'ies'}`:'Colour in places and they’ll show up here';HINT.textContent='Drag to spin · pinch, or double-tap and slide, to zoom'}
       else if(V.lvl===1){T.textContent=V.ct;const cs=been.filter(c=>c.ct===V.ct);S.textContent=`${cs.reduce((a,c)=>a+C[c.id],0)} places · ${new Set(cs.map(c=>c.cc)).size} countr${new Set(cs.map(c=>c.cc)).size===1?'y':'ies'}`;HINT.textContent='Tap a sticker to zoom in'}
       else{T.textContent=(COUNTRY[V.cc]||{}).name||V.cc;const cs=been.filter(c=>c.cc===V.cc);const st2=cs.filter(c=>C[c.id]>0);S.textContent=`${cs.reduce((a,c)=>a+C[c.id],0)} places · ${st2.length} of ${cs.length} cities`;HINT.textContent='Tap a city to open its map'}}
     let anim=null;
@@ -156,7 +159,7 @@ function open(opts){opts=opts||{};let O=document.getElementById('gglobe');if(O)O
     label();draw();
     const loop=()=>{if(!alive)return;if(spin&&V.lvl===0&&!P.size){V.r=[V.r[0]-0.12,V.r[1]];redraw(true)}requestAnimationFrame(loop)};requestAnimationFrame(loop);
   }).catch(()=>{S.textContent='Couldn’t load the globe. Check your connection and try again.'})}
-window.gotoGlobe=open;
+window.gotoGlobe=open;window.gotoMiniGlobe=()=>MINI;
 
 // the city button in Me opens the globe: it's now how you switch city
 const GI='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#1b2535" stroke-width="1.8" stroke-linecap="round" style="vertical-align:-3px;margin-right:6px"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg>';
