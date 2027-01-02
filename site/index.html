@@ -6845,7 +6845,7 @@ body.cbmin #where,body.cbmin #gfil{display:none!important}
   const _wT=within;within=function(r){const o=_wT(r);if(MODE)return o;
     if(ASK)return o.filter(v=>v[0]!=='p').concat(ASK.items);
     if(VM==='ffav'){const out=o.filter(v=>v[0]!=='p');try{for(const i of (window.friendsFavIdx?friendsFavIdx():[])){const it=itemOf(i);if(it)out.push(it)}}catch(e){}return out}
-    if(VM==='mine'){const out=o.filter(v=>v[0]!=='p');for(const [n,s] of Object.entries(SAVE))if(s&&(s.s||s.fav)){const i=PIX.get(n);const it=i!=null&&itemOf(i);if(it)out.push(it)}for(const n of [...WALKED,...DEMO,...DEMOTODO]){const i=PIX.get(n);const it=i!=null&&itemOf(i);if(it)out.push(it)}return out}
+    if(VM==='mine'){const out=o.filter(v=>v[0]!=='p');for(const [n,s] of Object.entries(SAVE))if(s&&(window.__MINEFAV?s.fav:(s.s||s.fav))){const i=PIX.get(n);const it=i!=null&&itemOf(i);if(it)out.push(it)}for(const n of (window.__MINEFAV?[...DEMOFAV]:[...WALKED,...DEMO,...DEMOTODO])){const i=PIX.get(n);const it=i!=null&&itemOf(i);if(it)out.push(it)}return out}
     if(VCG[VM]){const ok=new Set(VCG[VM]),out=o.filter(v=>v[0]!=='p'),DP=new Set([...(window.DEEPN||[]),...(window.NOPICK||[])]);
       const mineN=n=>{const z=SAVE[n];return !!(z&&(z.s||z.fav))||WALKED.has(n)};
       for(let i=0;i<PL.length;i++){const n=PL[i][2];if(!ok.has((CHD.cg||{})[n]))continue;if(DP.has(n)&&!mineN(n))continue;const it=itemOf(i);if(it)out.push(it)}return out}
@@ -6889,6 +6889,7 @@ body.cbmin #where,body.cbmin #gfil{display:none!important}
   document.addEventListener('click',e=>{if(!e.target.closest('#tod')&&!ts.hidden){ts.hidden=true;tb.setAttribute('aria-expanded','false')}});
   setInterval(()=>{if(!PICK){paintTod();req()}},60000);
   setTimeout(()=>{paintTod();req()},300);setTimeout(paintTod,1500);
+  window.__getVM=()=>VM;window.__setVM=k=>{VM=k;try{localStorage.setItem('goto_cb_mode2',VM)}catch(_){}paintTod();req()};
   {let busy=false;new MutationObserver(()=>{if(busy)return;busy=true;try{paintTod()}finally{setTimeout(()=>busy=false,0)}}).observe(document.body,{attributes:true,attributeFilter:['class']})}
 
   // ---------- zooming out: fewer icons, gradually; the most important one in each patch stays ----------
@@ -8159,5 +8160,5 @@ body.logcard #card{z-index:12!important}
 #pnl .m-logc img{width:100%;height:100%;object-fit:contain}
 #pnl .m-acct{display:none!important} #pnl .m-mini{display:none!important}
 button[role=radio][data-k] .mt small{display:none!important}
-</style><script src="globe.js"></script><script src="plus.js"></script><script src="again.js"></script><script src="logall.js"></script></body>
+</style><script src="globe.js"></script><script src="plus.js"></script><script src="again.js"></script><script src="logall.js"></script><script src="minebar.js"></script></body>
 </html>
