@@ -4312,17 +4312,17 @@ s.appendChild(b)});
   // ---- mini maps: the real map underneath, every place as a full-size icon; crowded ones move out on a line from a red dot at the real spot ----
   const MMC=new Map(),S_IC=40;
   function snapBase(idx,w,h){const S={MODE,F:F.slice(),R,u,FADE,CLM,CL:CLUS.slice(),anim,cv,cx,W,H,CX,CY,K,HITS,CLB,STH,need:typeof need!=='undefined'?need:false,LV:typeof LASTLV!=='undefined'?LASTLV:undefined};
-    let out=null;
+    let out=null,_wm=null;
     let _me=null;try{if(typeof ME!=='undefined'&&ME&&ME.length>1){_me=[ME[0],ME[1]];ME[0]=1e9;ME[1]=1e9}}catch(e){}
     try{const oc=document.createElement('canvas');oc.width=w*DPR;oc.height=h*DPR;cv=oc;cx=oc.getContext('2d');W=w;H=h;CX=w/2;CY=h/2;u=1;anim=null;
-      MODE={kind:'chal',c:{n:'',b:'',sub:{},idx:[],list:1},filter:'all'};buildSet();FADE=new Set();CLUS.length=0;
+      MODE=null;FADE=new Set();CLUS.length=0;CLUS.push(...S.CL);_wm=within;within=function(r){return _wm(r).filter(v=>v[0]!=='p')};
       const xs=idx.map(i=>PL[i][0]),ys=idx.map(i=>PL[i][1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
       const px=S_IC*.9,py=S_IC*.8;let s=Math.min((w-2*px)/Math.max(1,x1-x0),(h-2*py)/Math.max(1,y1-y0));let z=Math.log2(s*97446);z=Math.max(9.6,Math.min(15,z));
       R=rAtZoom(z);F=[(x0+x1)/2,(y0+y1)/2];draw();const sc_=sc();
       const pts=idx.map(i=>[CX+(PL[i][0]-F[0])*sc_,CY+(PL[i][1]-F[1])*sc_]);
       out={c:oc,pts,z,span:Math.max(x1-x0,y1-y0)}}
     catch(e){console.warn('minimap',e);out=null}
-    finally{if(_me){ME[0]=_me[0];ME[1]=_me[1]}cv=S.cv;cx=S.cx;W=S.W;H=S.H;CX=S.CX;CY=S.CY;K=S.K;HITS=S.HITS;CLB=S.CLB;STH=S.STH;MODE=S.MODE;F=S.F;R=S.R;u=S.u;FADE=S.FADE;CLM=S.CLM;anim=S.anim;CLUS.length=0;CLUS.push(...S.CL);
+    finally{if(_wm)within=_wm;if(_me){ME[0]=_me[0];ME[1]=_me[1]}cv=S.cv;cx=S.cx;W=S.W;H=S.H;CX=S.CX;CY=S.CY;K=S.K;HITS=S.HITS;CLB=S.CLB;STH=S.STH;MODE=S.MODE;F=S.F;R=S.R;u=S.u;FADE=S.FADE;CLM=S.CLM;anim=S.anim;CLUS.length=0;CLUS.push(...S.CL);
       if(S.LV!==undefined)try{LASTLV=S.LV}catch(e){}if(S.need)req()}
     return out}
   // greedy: the least crowded keep their spot; crowded ones take the nearest free spot on a spiral; then swap to uncross lines
@@ -4353,7 +4353,7 @@ s.appendChild(b)});
     const areaOf=i=>{try{const hh=homeOf(PL[i][0],PL[i][1]);if(hh&&hh.n)return hh.n.replace(/ & /g,' + ')}catch(e){}const a=(PL[i][3]||'').split(',')[0].trim();return a};
     const wide=b.span>=6000,PB=typeof PBORO!=='undefined'?PBORO:{};const grp=new Map();idx.forEach((i,k)=>{const a=wide?PB[PL[i][2]]:areaOf(i);if(!a)return;if(!grp.has(a))grp.set(a,[]);grp.get(a).push(k)});
     g.font='400 12.5px "Permanent Marker",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
-    const hs=S_IC*.42,obs=P.map(p=>[p[0]-hs,p[1]-hs,p[0]+hs,p[1]+hs]);const hit=b=>obs.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);let nl=0;const NMAX=4;if(wide)g.font='400 13px "Permanent Marker",sans-serif';
+    const hs=S_IC*.42,obs=P.map(p=>[p[0]-hs,p[1]-hs,p[0]+hs,p[1]+hs]);const hit=b=>obs.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);let nl=0;const NMAX=0;if(wide)g.font='400 13px "Permanent Marker",sans-serif';
     for(const [a,ks] of [...grp.entries()].sort((x,y)=>y[1].length-x[1].length)){if(nl>=NMAX)break;const t=a;const tw=g.measureText(t).width;
       const x0=Math.min(...ks.map(k=>P[k][0]))-hs,x1=Math.max(...ks.map(k=>P[k][0]))+hs,y0=Math.min(...ks.map(k=>P[k][1]))-hs,y1=Math.max(...ks.map(k=>P[k][1]))+hs,mx=(x0+x1)/2,my=(y0+y1)/2;
       const cand=[[mx,y1+9],[mx,y0-9],[x1+tw/2+6,my],[x0-tw/2-6,my],[mx,y1+22],[mx,y0-22],[x1+tw/2+6,y0],[x0-tw/2-6,y0],[x1+tw/2+6,y1],[x0-tw/2-6,y1]];let put=null;
@@ -7220,7 +7220,7 @@ html body #card#card p.ffav:not(#_x):not(#_y) svg{display:block!important;width:
 body.hmplacing #ask,body.hmplacing #tod,body.hmplacing #cbdemo,body.hmplacing #tabs,body.hmplacing #hmcard{display:none!important}
 </style>
 <div id="addch" hidden><div class="box" role="dialog" aria-label="Add to your map"><div class="grab"></div>
- <button type="button" class="op" data-a="here"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1b2535" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span>I’m at a place<small>Take a photo and colour it in</small></span></button>
+ <button type="button" class="op" data-a="here"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1b2535" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span>Take a photo<small>Colour in the place you’re at</small></span></button>
  <button type="button" class="op" data-a="near"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1b2535" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.8-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.2-6.5 11-6.5 11z"/><path d="M9.5 10.2l1.8 1.8 3.4-3.6"/></svg></span><span>Choose from places nearby<small>Tick off where you are, or where you’ve been</small></span></button>
  <button type="button" class="op" data-a="home"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#c8102e" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></svg></span><span id="addhomet">Add your home<small>Put your own place on your map</small></span></button>
 </div></div>
