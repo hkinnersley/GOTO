@@ -39,12 +39,12 @@ const css=`#gglobe{position:fixed;inset:0;z-index:95;background:#f7f4ec;display:
 #pnl .m-globe svg{width:22px;height:22px}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
-function open(){let O=document.getElementById('gglobe');if(O)O.remove();O=document.createElement('div');O.id='gglobe';
+function open(opts){opts=opts||{};let O=document.getElementById('gglobe');if(O)O.remove();O=document.createElement('div');O.id='gglobe';
   O.innerHTML=`<div class="gg-top"><button class="gg-b gg-back" type="button" aria-label="Zoom out" hidden>‹</button><div class="gg-t"><b>Your world</b><small></small></div><button class="gg-b gg-x" type="button" aria-label="Close">×</button></div>
   <svg xmlns="http://www.w3.org/2000/svg"><defs><filter id="gg-stk" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.8" result="d"/><feFlood flood-color="#fbf8f1"/><feComposite in2="d" operator="in" result="rim"/><feGaussianBlur in="d" stdDeviation="1" result="b"/><feOffset in="b" dy="1.2" result="o"/><feFlood flood-color="#1c2230" flood-opacity=".25"/><feComposite in2="o" operator="in" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="gg-stkg"><feColorMatrix in="SourceGraphic" type="saturate" values="0" result="g0"/><feComponentTransfer in="g0"><feFuncR type="linear" slope=".55" intercept=".38"/><feFuncG type="linear" slope=".55" intercept=".38"/><feFuncB type="linear" slope=".55" intercept=".4"/></feComponentTransfer></filter></defs><g class="gg-lab"></g><g class="gg-map"></g><g class="gg-lab2"></g><g class="gg-pins"></g></svg><div class="gg-hint"></div>`;
   document.body.appendChild(O);
   const svg=O.querySelector('svg'),LAB=O.querySelector('.gg-lab2'),G=O.querySelector('.gg-map'),PINS=O.querySelector('.gg-pins'),T=O.querySelector('.gg-t b'),S=O.querySelector('.gg-t small'),HINT=O.querySelector('.gg-hint'),BACK=O.querySelector('.gg-back');
-  let alive=true;const close=()=>{alive=false;O.remove()};O.querySelector('.gg-x').onclick=close;
+  let alive=true;if(opts.fromMap)O.classList.add('gg-in');const close=()=>{alive=false;O.remove();try{opts.onClose&&opts.onClose()}catch(e){}};O.querySelector('.gg-x').onclick=close;
   S.textContent='Loading…';
   load().then(w=>{if(!alive)return;const d3=window.d3,tp=window.topojson;
     const lo={land:tp.feature(w,w.objects.land),cn:tp.feature(w,w.objects.countries),br:tp.mesh(w,w.objects.countries,(a,b)=>a!==b)};let geo=lo;
@@ -151,6 +151,8 @@ function open(){let O=document.getElementById('gglobe');if(O)O.remove();O=docume
     {const cs=new Set(started.map(c=>c.cc)),ts=new Set(started.map(c=>c.ct));
      if(cs.size===1){const cc=[...cs][0];const K=COUNTRY[cc];if(K){V.r=[-K.lon,-K.lat];V.k=K.k;spin=false}}
      else if(ts.size===1){const K=CONT[[...ts][0]];if(K){V.r=[-K.lon,-K.lat];V.k=K.k;spin=false}}}
+    // came from zooming the city map right out: start close in on this city, then pull back
+    if(opts.fromMap){const H0=CITIES.find(c=>c.id===HERE);if(H0){const to={r:V.r.slice(),k:V.k},sp=spin;spin=false;V.r=[-H0.lon,-H0.lat];V.k=60;label();draw();tween(to,1100);setTimeout(()=>{if(alive&&!P.size&&sp)spin=true},1150)}}
     label();draw();
     const loop=()=>{if(!alive)return;if(spin&&V.lvl===0&&!P.size){V.r=[V.r[0]-0.12,V.r[1]];redraw(true)}requestAnimationFrame(loop)};requestAnimationFrame(loop);
   }).catch(()=>{S.textContent='Couldn’t load the globe. Check your connection and try again.'})}
@@ -176,4 +178,23 @@ function worldTile(){const g=document.querySelector('#pnl .m-prog');if(!g||g.que
   t.innerHTML=`<div class="m-glob">${MINI}<b>${n}</b></div><div class="m-rl">World</div><div class="m-rs">elsewhere</div>`;
   t.onclick=e=>{e.stopPropagation();open()};g.classList.remove('two');g.classList.add('m-has-world');g.appendChild(t)}
 new MutationObserver(worldTile).observe(document.body,{childList:true,subtree:true});
+})();
+
+// 2 Jan 2027: zoom the city map right out and keep going, and you land on the globe
+(()=>{let MAXR=14000;const at=()=>{try{return typeof R==='number'&&R>=MAXR*.995}catch(e){return false}};
+  const free=()=>{try{if(typeof MODE!=='undefined'&&MODE)return false}catch(e){}const p=document.getElementById('pnl');return !(p&&!p.hidden)&&!document.getElementById('gglobe')};
+  const cvs=(()=>{try{return cv}catch(e){return document.querySelector('canvas')}})();if(!cvs)return;
+  const pts=new Map();let ref=null,refY=null,pending=false,acc=0,accT=0;
+  const pill=document.createElement('div');pill.id='gg-pull';pill.textContent='Let go to see your world';document.body.appendChild(pill);
+  const st=document.createElement('style');st.textContent=`#gg-pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 92px);transform:translate(-50%,-8px);background:#1b2535;color:#fff;font:600 14px/1 Inter,system-ui,sans-serif;padding:11px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.2)}#gg-pull.on{opacity:1;transform:translate(-50%,0)}#gglobe.gg-in{animation:gg-in .35s ease-out}@keyframes gg-in{from{opacity:0}to{opacity:1}}`;document.head.appendChild(st);
+  const arm=on=>{if(pending===on)return;pending=on;pill.classList.toggle('on',on);if(on){try{tick(10)}catch(e){}}};
+  const go=()=>{arm(false);ref=refY=null;acc=0;if(!free())return;window.gotoGlobe({fromMap:true,onClose:()=>{try{R=MAXR*.6;poke();req()}catch(e){}}})};
+  cvs.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);ref=refY=null},true);
+  cvs.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(!free()){arm(false);return}
+    if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(!at()){ref=null;arm(false);return}if(ref==null||d>ref)ref=d;arm(d<ref*.75);return}
+    let qz=false;try{qz=!!(QZ&&QZ.on)}catch(e){}
+    if(pts.size===1&&qz){if(!at()){refY=null;arm(false);return}if(refY==null||e.clientY>refY)refY=e.clientY;arm(refY-e.clientY>70)}},true);
+  const up=e=>{pts.delete(e.pointerId);if(!pts.size){if(pending)setTimeout(go,30);ref=refY=null}};
+  addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
+  cvs.addEventListener('wheel',e=>{if(!free()||!at()||e.deltaY<=0){acc=0;return}const n=performance.now();if(n-accT>500)acc=0;accT=n;acc+=e.deltaY;if(acc>400){acc=0;go()}},{passive:true});
 })();

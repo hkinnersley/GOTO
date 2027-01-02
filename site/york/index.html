@@ -4178,13 +4178,13 @@ window.WORLD.ic.paris="data:image/webp;base64,UklGRjgRAABXRUJQVlA4WAoAAAAQAAAAXw
   function close(anim){const ov=$('world');if(!ov)return;if(anim){ov.classList.remove('on');setTimeout(()=>ov.remove(),300)}else ov.remove()}
   window.openWorld=open;
   // zooming out past the whole city opens the world
-  const atMax=()=>!MODE&&typeof R!=='undefined'&&R>=13900;
+  const atMax=()=>false; // 2 Jan 2027: zooming out now opens the globe (globe.js)
   const cv=$('c');let acc=0;
   if(cv){cv.addEventListener('wheel',e=>{if(e.deltaY>0&&atMax()){acc+=e.deltaY;if(acc>220){acc=0;open()}}else acc=0},{passive:true});
     let d0=0,armed=false;cv.addEventListener('touchstart',e=>{if(e.touches.length===2){d0=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);armed=atMax()}},{passive:true});
     cv.addEventListener('touchmove',e=>{if(e.touches.length!==2||!d0)return;const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(!armed&&atMax()){armed=true;d0=d}if(armed&&d<d0*.72){d0=0;open()}},{passive:true})}
   // and "World" in the city list
-  const _ob=new MutationObserver(()=>{const bx=document.querySelector('#citysh .cbx');if(!bx||bx.querySelector('.wworld'))return;const b=document.createElement('button');b.type='button';b.className='crow wworld';b.innerHTML='<b>World view</b><small>See every goto city on one map</small>';b.onclick=()=>{$('citysh')&&$('citysh').remove();open()};bx.appendChild(b)});
+  const _ob=new MutationObserver(()=>{const bx=document.querySelector('#citysh .cbx');if(!bx||bx.querySelector('.wworld'))return;const b=document.createElement('button');b.type='button';b.className='crow wworld';b.innerHTML='<b>World view</b><small>See every goto city on one map</small>';b.onclick=()=>{$('citysh')&&$('citysh').remove();window.gotoGlobe?window.gotoGlobe():open()};bx.appendChild(b)});
   _ob.observe(document.body,{childList:true});
   const st=document.createElement('style');st.textContent=
    '#world{position:fixed;inset:0;z-index:95;background:#c6dcea;opacity:0;transition:opacity .3s ease}#world.on{opacity:1}'
@@ -8162,5 +8162,5 @@ body.logcard #card{z-index:12!important}
 #pnl .m-logc img{width:100%;height:100%;object-fit:contain}
 #pnl .m-acct{display:none!important}
 button[role=radio][data-k] .mt small{display:none!important}
-</style><script src="../globe.js"></script><script src="../plus.js"></script></body>
+</style><script src="../globe.js"></script><script src="../plus.js"></script><script src="../again.js"></script></body>
 </html>
